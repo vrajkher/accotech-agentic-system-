@@ -507,3 +507,32 @@ pre {
     font-size: 11px;
   }
 }
+.pick {
+  margin: 18px 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: 14px;
+  background: #f4f7f6;
+  border-radius: 10px;
+}
+.pick label,
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+  cursor: pointer;
+  margin: 10px 0;
+}
+.pick input,
+.consent input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--green);
+}
+.actions {
+  margin-top: 18px;
+}

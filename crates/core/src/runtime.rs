@@ -20,7 +20,7 @@ pub static CATALOGUE: LazyLock<Catalogue> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../agents/roles.json")).expect("reviewed catalogue")
 });
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Task {
     pub schema_version: u8,
@@ -55,6 +55,9 @@ fn validate(tasks: &[Task], p: &Profile) -> Result<()> {
         tasks.iter().map(|t| t.input_refs.len()).sum::<usize>() <= 3000,
         "input budget"
     );
+    if tasks.iter().any(|t| t.capability != "inspect_refs") {
+        return crate::analysis::validate(tasks, p);
+    }
     let mut keys = HashSet::new();
     for t in tasks {
         ensure!(
@@ -284,9 +287,15 @@ impl Context {
             exceptions: vec![],
             usage: t.input_refs.len() as u64,
             verified: false,
+            analysis: None,
         };
         ReferenceVerifier.verify(&t, &result)?;
         result.verified = true;
+        if t.capability != "inspect_refs" {
+            result.analysis = Some(self.analysis_step(&mut tx, &t, &result.output_refs).await?);
+            result.verified = matches!(t.to_agent.as_str(), "A09" | "A12");
+            result.skill_version = format!("{}/1", t.capability);
+        }
         let done = sqlx::query(
             r#"UPDATE jobs
              SET state='completed',lease=NULL,result=?
@@ -326,7 +335,18 @@ impl Context {
             let run = run.to_string();
             workers.spawn(async move {
                 while let Some(c) = owner.claim(&run).await? {
-                    owner.execute(c).await?;
+                    let lease=c.lease.clone();
+                    if owner.execute(c).await.is_err(){
+                        let mut tx=owner.begin("operator").await?;
+                        let failed=sqlx::query("UPDATE jobs SET state='failed',lease=NULL WHERE scope=? AND run=? AND lease=? AND state='running'")
+                        .bind(&owner.scope).bind(&run).bind(lease).execute(&mut *tx).await?;
+                        if failed.rows_affected()>0{
+                            sqlx::query("UPDATE jobs SET state='blocked',lease=NULL WHERE scope=? AND run=? AND state IN ('queued','running')")
+                            .bind(&owner.scope).bind(&run).execute(&mut *tx).await?;
+                            owner.audit(&mut tx,"verification_or_execution_failed",&run).await?;
+                        }
+                        tx.commit().await?;
+                    }
                 }
                 Ok::<_, anyhow::Error>(())
             });
@@ -410,5 +430,30 @@ impl Context {
         });
         validate(&tasks, &p)?;
         Ok(tasks)
+    }
+}
+
+impl Store {
+    /// Recover only runs where at least one task was already claimed. Never start a preview.
+    pub async fn recover_interrupted(&self) -> Result<usize> {
+        let runs:Vec<(String,String,String)>=sqlx::query_as(
+ "SELECT r.scope,r.actor,r.run FROM runs r
+ JOIN membership m ON m.actor=r.actor AND m.scope=r.scope AND m.role='operator'
+ WHERE EXISTS (SELECT 1 FROM jobs j WHERE j.scope=r.scope AND j.run=r.run AND j.attempts>0)
+ AND EXISTS (SELECT 1 FROM jobs j WHERE j.scope=r.scope AND j.run=r.run AND j.state IN ('running','queued'))
+ AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.scope=r.scope AND j.run=r.run AND j.state='running' AND j.until_time>unixepoch())
+ ORDER BY r.expires LIMIT 16").fetch_all(&self.0).await?;
+        let count = runs.len();
+        for (scope, actor, run) in runs {
+            let ctx = Context {
+                scope,
+                actor,
+                db: self.0.clone(),
+            };
+            if ctx.resume(&run).await.is_err() {
+                tracing::warn!("Interrupted run could not be resumed");
+            }
+        }
+        Ok(count)
     }
 }

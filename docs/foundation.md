@@ -48,7 +48,7 @@ profile. Plans are limited to 64 tasks, 3,000 reference uses, three attempts per
 task, four active leases per scope, 30 seconds per lease and one hour per run.
 Workers can repeat read-only work after a crash. Lease fencing permits one
 committed result. Independent reference checks cover structure and provenance,
-not financial correctness. Resume is explicit. No background daemon is required.
+not financial correctness. Start is explicit. Sprint 1 adds automatic recovery for previously claimed tasks.
 
 ## Memory and skills
 

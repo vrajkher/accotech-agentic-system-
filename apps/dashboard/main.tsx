@@ -147,7 +147,11 @@ async function request(c: Cred, path: string, body?: unknown) {
           401: "Check your scope and token.",
           403: "Access denied for this role or revision.",
           409: "Duplicate, expired or changed record. Refresh and check the original.",
-          422: "Check all fields, period and ledger amount against the worksheet.",
+          429: "The model budget is exhausted. Choose offline rules.",
+          422:
+            path === "plan/goal"
+              ? "Check your goal, selection and provider settings. Use a fresh run ID for model calls."
+              : "Check all fields, period and ledger amount against the worksheet.",
         } as Record<number, string>
       )[response.status] || "Request failed. Check the local service.",
     );
@@ -720,7 +724,9 @@ function Workspace({
                         ? "Excluded"
                         : ["A01", "A01.01", "A01.07"].includes(r.id)
                           ? "Index handler"
-                          : "Definition"}
+                          : ["A03", "A08", "A09", "A12"].includes(r.id)
+                            ? "Ledger analysis"
+                            : "Definition"}
                     </small>
                   </div>
                 ))}
@@ -899,174 +905,101 @@ function Tools({
   ledger: string[][];
 }) {
   const [out, show] = useState<unknown>(),
-    [key, choose] = useState(""),
-    [plan, prepare] = useState<unknown>(),
-    [ref, select] = useState("");
+    [key, choose] = useState("");
   const act = (path: string, b?: unknown) =>
     run(async () => show(await api(path, b)));
+  if (page === 6) return <Runner {...{ api, run, op, ledger }} />;
   return (
     <div className="split">
       <section className="card">
-        {page === 6 ? (
+        <label>
+          Fact key
+          <input
+            value={key}
+            onChange={(e) => {
+              choose(e.target.value);
+              show(undefined);
+            }}
+          />
+        </label>
+        <button onClick={() => act("memory", { action: "recall", query: key })}>
+          Recall
+        </button>
+        <button
+          onClick={() => act("memory", { action: "reflect", query: key })}
+        >
+          Reflect
+        </button>
+        {reviewer && (
           <>
-            <label>
-              Run ID
-              <input
-                value={key}
-                onChange={(e) => {
-                  prepare(undefined);
-                  choose(e.target.value);
-                }}
-              />
-            </label>
-            {op && (
-              <>
-                <label>
-                  Source row
-                  <select
-                    value={ref}
-                    onChange={(e) => {
-                      prepare(undefined);
-                      select(e.target.value);
-                    }}
-                  >
-                    <option value="">Select reference</option>
-                    {ledger.map(([r]) => (
-                      <option key={r}>{r}</option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  disabled={!key || !ref}
-                  onClick={() =>
-                    run(async () => {
-                      const p = await api("plan/index", {
-                        run_id: key,
-                        input_refs: [ref],
-                      });
-                      prepare(p);
-                      show(p);
-                    })
-                  }
-                >
-                  Plan index
-                </button>
-                <button disabled={!plan} onClick={() => act("runs", plan)}>
-                  Submit
-                </button>
-                <button
-                  disabled={!key}
-                  onClick={() =>
-                    act("runs/" + encodeURIComponent(key) + "/resume", {})
-                  }
-                >
-                  Resume
-                </button>
-              </>
-            )}
-            <button
-              disabled={!key}
-              onClick={() => act("runs/" + encodeURIComponent(key))}
-            >
-              Status
+            <button onClick={() => act("memory", { action: "revisions", key })}>
+              Revisions
             </button>
+            {Array.isArray(out) &&
+              out.map(
+                (r) =>
+                  Array.isArray(r) && (
+                    <div key={r[0]}>
+                      <p>
+                        v{r[0]} · {r[2]} · {r[3]} · {r[4]}
+                      </p>
+                      {r[4] === "draft" && (
+                        <button
+                          onClick={() =>
+                            act("memory", {
+                              action: "approve",
+                              key,
+                              revision: r[0],
+                            })
+                          }
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {r[4] === "approved" && (
+                        <button
+                          onClick={() =>
+                            act("memory", {
+                              action: "revoke",
+                              key,
+                              revision: r[0],
+                              erase: false,
+                            })
+                          }
+                        >
+                          Revoke
+                        </button>
+                      )}
+                    </div>
+                  ),
+              )}
           </>
-        ) : (
-          <>
+        )}
+        {op && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              act("memory", {
+                action: "propose",
+                draft: {
+                  key,
+                  kind: "M08",
+                  ...Object.fromEntries(new FormData(e.currentTarget)),
+                  ttl_seconds: 86400,
+                },
+              });
+            }}
+          >
             <label>
-              Fact key
-              <input
-                value={key}
-                onChange={(e) => {
-                  choose(e.target.value);
-                  show(undefined);
-                }}
-              />
+              Correction
+              <input name="summary" required />
             </label>
-            <button
-              onClick={() => act("memory", { action: "recall", query: key })}
-            >
-              Recall
-            </button>
-            <button
-              onClick={() => act("memory", { action: "reflect", query: key })}
-            >
-              Reflect
-            </button>
-            {reviewer && (
-              <>
-                <button
-                  onClick={() => act("memory", { action: "revisions", key })}
-                >
-                  Revisions
-                </button>
-                {Array.isArray(out) &&
-                  out.map(
-                    (r) =>
-                      Array.isArray(r) && (
-                        <div key={r[0]}>
-                          <p>
-                            v{r[0]} · {r[2]} · {r[3]} · {r[4]}
-                          </p>
-                          {r[4] === "draft" && (
-                            <button
-                              onClick={() =>
-                                act("memory", {
-                                  action: "approve",
-                                  key,
-                                  revision: r[0],
-                                })
-                              }
-                            >
-                              Approve
-                            </button>
-                          )}
-                          {r[4] === "approved" && (
-                            <button
-                              onClick={() =>
-                                act("memory", {
-                                  action: "revoke",
-                                  key,
-                                  revision: r[0],
-                                  erase: false,
-                                })
-                              }
-                            >
-                              Revoke
-                            </button>
-                          )}
-                        </div>
-                      ),
-                  )}
-              </>
-            )}
-            {op && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  act("memory", {
-                    action: "propose",
-                    draft: {
-                      key,
-                      kind: "M08",
-                      ...Object.fromEntries(new FormData(e.currentTarget)),
-                      ttl_seconds: 86400,
-                    },
-                  });
-                }}
-              >
-                <label>
-                  Correction
-                  <input name="summary" required />
-                </label>
-                <label>
-                  Evidence reference
-                  <input name="source" required />
-                </label>
-                <button disabled={!key}>Propose for one day</button>
-              </form>
-            )}
-          </>
+            <label>
+              Evidence reference
+              <input name="source" required />
+            </label>
+            <button disabled={!key}>Propose for one day</button>
+          </form>
         )}
       </section>
       <section className="card">
@@ -1081,3 +1014,293 @@ function Tools({
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
+type Plan = {
+  intent: string;
+  route: string;
+  tasks: {
+    to_agent: string;
+    task_id: string;
+    capability: string;
+    depends_on: string[];
+  }[];
+};
+type Meter = {
+  run: string;
+  model: string;
+  provider: string;
+  tokens: number;
+  micro_usd: number;
+  status: string;
+};
+type Job = [string, string, number, string | null];
+function Runner({
+  api,
+  run,
+  op,
+  ledger,
+}: Service & { op: boolean; ledger: string[][] }) {
+  const [id, setId] = useState(() => crypto.randomUUID().slice(0, 12));
+  const [goal, setGoal] = useState(
+    "Check for duplicate sources and zero amounts",
+  );
+  const [models, setModels] = useState<
+    { id: string; model: string; remote: boolean }[]
+  >([]);
+  const [provider, setProvider] = useState("offline"),
+    [consent, allow] = useState(false);
+  const [refs, setRefs] = useState<string[]>([]),
+    [plan, preview] = useState<Plan>(),
+    [rows, results] = useState<Job[]>(),
+    [meter, usage] = useState<Meter[]>([]);
+  const remote = models.find((m) => m.id === provider)?.remote;
+  const path = "runs/" + encodeURIComponent(id);
+  const reset = () => {
+    preview(undefined);
+    results(undefined);
+    allow(false);
+  };
+  useEffect(() => {
+    run(async () => {
+      setModels(await api("providers"));
+      usage(await api("model-usage"));
+    });
+  }, []);
+  const valid = /^[a-zA-Z0-9_-]{1,80}$/.test(id);
+  const resume = async () => {
+    results(await api(path + "/resume", {}));
+  };
+  const report = rows?.find((r) => r[0] === "report")?.[3];
+  const outcome = report && JSON.parse(report).analysis.report;
+  return (
+    <>
+      <div className="split">
+        <section className="card">
+          <h3>{tr("Plan a read-only task", "કાર્યની યોજના બનાવો")}</h3>
+          <label>
+            Run ID
+            <input
+              value={id}
+              onChange={(e) => {
+                reset();
+                setId(e.target.value);
+              }}
+            />
+          </label>
+          {op && (
+            <>
+              <label>
+                {tr("Goal", "લક્ષ્ય")}
+                <input
+                  value={goal}
+                  onChange={(e) => {
+                    reset();
+                    setGoal(e.target.value);
+                  }}
+                />
+              </label>
+              <small>
+                Ask for a source index, ledger totals or an exception check.
+              </small>
+              <div className="pick">
+                <b>Source rows · {refs.length} / 250</b>
+                {!ledger.length && <p>Add a ledger row to get started.</p>}
+                {ledger.map(([ref, amt]) => (
+                  <label key={ref}>
+                    <input
+                      type="checkbox"
+                      checked={refs.includes(ref)}
+                      onChange={(e) => {
+                        reset();
+                        setRefs(
+                          e.target.checked
+                            ? [...refs, ref]
+                            : refs.filter((r) => r !== ref),
+                        );
+                      }}
+                    />
+                    {ref} · {amt}
+                  </label>
+                ))}
+              </div>
+              <label>
+                Goal classifier
+                <select
+                  value={provider}
+                  onChange={(e) => {
+                    reset();
+                    setProvider(e.target.value);
+                  }}
+                >
+                  {models.map((m) => (
+                    <option value={m.id} key={m.id}>
+                      {m.id} · {m.model}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {remote ? (
+                <label className="consent">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => allow(e.target.checked)}
+                  />
+                  Send the goal text above and classification instructions to{" "}
+                  {provider} for this request. Omit sensitive information.
+                </label>
+              ) : (
+                <small>Local processing · No remote fallback</small>
+              )}
+              <div className="line actions">
+                <button
+                  className="primary"
+                  disabled={
+                    !valid ||
+                    !goal.trim() ||
+                    !refs.length ||
+                    refs.length > 250 ||
+                    (remote && !consent)
+                  }
+                  onClick={() =>
+                    run(async () => {
+                      results(undefined);
+                      preview(undefined);
+                      allow(false);
+                      try {
+                        preview(
+                          await api("plan/goal", {
+                            run_id: id,
+                            goal,
+                            input_refs: refs,
+                            provider,
+                            consent,
+                          }),
+                        );
+                      } finally {
+                        usage(await api("model-usage"));
+                      }
+                    })
+                  }
+                >
+                  Preview plan
+                </button>
+                <button
+                  onClick={() => {
+                    reset();
+                    setId(crypto.randomUUID().slice(0, 12));
+                  }}
+                >
+                  New run
+                </button>
+              </div>
+            </>
+          )}
+          <div className="line">
+            <button
+              disabled={!valid}
+              onClick={() => run(async () => results(await api(path)))}
+            >
+              Status
+            </button>
+            {op && (
+              <button disabled={!valid} onClick={() => run(resume)}>
+                Resume
+              </button>
+            )}
+          </div>
+        </section>
+        <section className="card">
+          <h3>{tr("Execution plan", "અમલીકરણ યોજના")}</h3>
+          {plan && (
+            <>
+              <p>
+                {label(plan.intent)} · {plan.route}
+              </p>
+              {plan.tasks.map((t) => (
+                <div className="record" key={t.task_id}>
+                  <b>{t.to_agent}</b>
+                  <span>
+                    {label(t.capability)}
+                    <small>
+                      {t.depends_on.length
+                        ? "After " + t.depends_on.join(", ")
+                        : "Start"}
+                    </small>
+                  </span>
+                </div>
+              ))}
+              <button
+                className="primary"
+                onClick={() =>
+                  run(async () => {
+                    await api("runs", plan.tasks);
+                    await resume();
+                  })
+                }
+              >
+                Submit and run
+              </button>
+            </>
+          )}
+          {!plan && !rows && (
+            <p>
+              Preview to inspect the selected agents, dependencies and execution
+              order.
+            </p>
+          )}
+          {rows && (
+            <>
+              <h3 className="actions">Results</h3>
+              {rows.length === 0 && <p>No tasks found.</p>}
+              {outcome && (
+                <>
+                  <Info
+                    values={{
+                      currency: outcome.currency,
+                      ...outcome.totals,
+                      verified_by: outcome.verified_by,
+                    }}
+                  />
+                  {outcome.review_candidates && (
+                    <p>Rows to review · {outcome.review_candidates.length}</p>
+                  )}
+                </>
+              )}
+              {rows.map(([key, state, count, raw]) => (
+                <details key={key}>
+                  <summary>
+                    {label(key)} · {state}
+                  </summary>
+                  <small>Attempts · {count}</small>
+                  <pre>{raw && JSON.stringify(JSON.parse(raw), null, 2)}</pre>
+                </details>
+              ))}
+            </>
+          )}
+        </section>
+      </div>
+      <section className="card">
+        <h3>Model usage</h3>
+        {!meter.length && (
+          <small>No model calls recorded for this workspace.</small>
+        )}
+        {meter.map((m) => (
+          <div className="record" key={m.run}>
+            <span>
+              {m.run}
+              <small>
+                {m.provider} · {m.model} · {m.status}
+              </small>
+            </span>
+            {m.tokens} tokens · ${(m.micro_usd / 1e6).toFixed(6)} USD
+          </div>
+        ))}
+        <small>
+          Estimated charges. Reserved and uncertain calls include the full
+          allowance.
+        </small>
+      </section>
+    </>
+  );
+}

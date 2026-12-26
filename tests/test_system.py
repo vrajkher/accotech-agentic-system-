@@ -213,3 +213,94 @@ class TestSystem(unittest.TestCase):
         self.start()
         self.assertEqual(api(self.reader, "profile"), profile)
         self.assertEqual(api(self.reader, "audit"), audit)
+
+    def test_y_provider_policy(self):
+        calls = []
+
+        class Provider(BaseHTTPRequestHandler):
+            def do_POST(self):
+                data = json.loads(self.rfile.read(int(self.headers["content-length"])))
+                calls.append(data)
+                self.send_response(503 if len(calls) == 3 else 200)
+                self.end_headers()
+                self.wfile.write(
+                    json.dumps(
+                        {
+                            "usage": {"total_tokens": 50},
+                            "choices": [
+                                {
+                                    "finish_reason": "stop",
+                                    "message": {
+                                        "content": "summary"
+                                        if len(calls) == 1
+                                        else "post"
+                                    },
+                                }
+                            ],
+                        }
+                    ).encode()
+                )
+
+        with HTTPServer(("127.0.0.1", 0), Provider) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            saved = self.env.copy()
+            try:
+                self.stop()
+                self.env.update(
+                    ACCOTECH_LOCAL_PORT=str(server.server_port),
+                    ACCOTECH_LOCAL_MODEL="fixture",
+                    ACCOTECH_DAILY_TOKENS="1200",
+                )
+                self.start()
+                api(
+                    self.other,
+                    "ledger",
+                    dict(
+                        reference="private-code",
+                        amount="100",
+                        source="secret-row",
+                        currency="INR",
+                    ),
+                )
+                g = dict(
+                    goal="Show total",
+                    provider="local",
+                    run_id="goal1",
+                    input_refs=["private-code"],
+                )
+                for invalid in [
+                    dict(g, provider="openai"),
+                    dict(g, provider="deepseek"),
+                    dict(g, input_refs=["missing"]),
+                ]:
+                    with self.assertRaises(HTTPError):
+                        api(self.other, "plan/goal", invalid)
+                self.assertEqual(calls, [])
+                preview = api(self.other, "plan/goal", g)
+                self.assertEqual(preview["usage"]["tokens"], 50)
+                self.assertEqual(preview["route"], "local")
+                self.assertNotIn("private-code", json.dumps(calls))
+                self.assertNotIn("secret-row", json.dumps(calls))
+                self.assertEqual(calls[0]["max_tokens"], 64)
+                with self.assertRaises(HTTPError):
+                    api(self.other, "plan/goal", g)
+                for n in (2, 3):
+                    preview = api(self.other, "plan/goal", dict(g, run_id=f"goal{n}"))
+                    self.assertEqual(preview["route"], "offline fallback")
+                    self.assertEqual(preview["intent"], "summary")
+                with self.assertRaises(HTTPError):
+                    api(self.other, "plan/goal", dict(g, run_id="over"))
+                self.assertEqual(len(calls), 3)
+                self.assertEqual(api(self.op, "model-usage"), [])
+                self.assertEqual(
+                    [u["status"] for u in api(self.other, "model-usage")],
+                    ["uncertain", "invalid", "classified"],
+                )
+            finally:
+                self.stop()
+                self.env.clear()
+                self.env.update(saved)
+                self.start()
+                server.shutdown()
+                thread.join()

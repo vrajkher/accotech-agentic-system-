@@ -12,5 +12,5 @@ uuid.workspace=true
 rust_decimal="1"
 sha2="0.10"
 tracing.workspace=true
-ureq={version="3",default-features=false,features=["json"]}
+ureq={version="3",default-features=false,features=["json","rustls"]}
 time={version="0.3",features=["parsing"]}

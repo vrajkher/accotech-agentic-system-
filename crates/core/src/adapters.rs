@@ -14,6 +14,8 @@ pub struct Evidence {
     pub exceptions: Vec<String>,
     pub usage: u64,
     pub verified: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub analysis: Option<serde_json::Value>,
 }
 pub trait ModelProvider: Send + Sync {
     fn generate(&self, approved_context: &str, budget: u32) -> Result<serde_json::Value>;

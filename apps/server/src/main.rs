@@ -70,6 +70,15 @@ async fn main() -> anyhow::Result<()> {
         args == ["serve"],
         "use serve or provision CLIENT COMPANY YYYY-MM CURRENCY"
     );
+    let recovery = db.clone();
+    tokio::spawn(async move {
+        loop {
+            if recovery.recover_interrupted().await.is_err() {
+                tracing::warn!("Recovery scan failed");
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(15)).await;
+        }
+    });
     let app = Router::new()
         .route("/health", get(|| async { "ok" }))
         .route("/v1/roles", get(roles))
@@ -89,6 +98,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/", get(dashboard::asset))
         .route("/app.js", get(dashboard::asset))
         .route("/index.css", get(dashboard::asset))
+        .route("/v1/plan/goal", post(goal))
+        .route("/v1/model-usage", get(model_usage))
+        .route("/v1/providers", get(providers))
         .with_state(db);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:7331").await?;
     tracing::info!("Listening on 127.0.0.1:7331");
@@ -256,4 +268,33 @@ async fn decide(State(db): State<Store>, h: HeaderMap, Json(req): Json<Decision>
         .await
         .map_err(|_| StatusCode::CONFLICT)?;
     Ok(Json(json!({"receipt":receipt})))
+}
+
+async fn goal(
+    State(db): State<Store>,
+    h: HeaderMap,
+    Json(g): Json<accotech_core::planner::Goal>,
+) -> Response {
+    let plan =
+        auth(&db, &h)
+            .await?
+            .plan_goal(g)
+            .await
+            .map_err(|e| match e.to_string().as_str() {
+                "budget exhausted" => StatusCode::TOO_MANY_REQUESTS,
+                "id in use" => StatusCode::CONFLICT,
+                _ => StatusCode::UNPROCESSABLE_ENTITY,
+            })?;
+    Ok(Json(json!(plan)))
+}
+async fn model_usage(State(db): State<Store>, h: HeaderMap) -> Response {
+    Ok(Json(json!(auth(&db, &h)
+        .await?
+        .usage()
+        .await
+        .map_err(|_| StatusCode::FORBIDDEN)?)))
+}
+async fn providers(State(db): State<Store>, h: HeaderMap) -> Response {
+    auth(&db, &h).await?;
+    Ok(Json(accotech_core::planner::providers()))
 }

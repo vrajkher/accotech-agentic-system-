@@ -425,3 +425,95 @@ async fn scale_250_scopes() -> Result<()> {
     println!("250 synthetic clients, 750 tasks, 8 concurrent runs, {:?} elapsed, p95 dispatch delay {} us, 0 model calls",start.elapsed(),times[237]);
     Ok(())
 }
+
+#[tokio::test]
+async fn agent_handoffs() -> Result<()> {
+    use planner::{Goal, Provider};
+    let (_, op, reviewer, b) = setup().await?;
+    for (key, amount, source) in [
+        ("a", "12.25", "doc1"),
+        ("b", "-2.25", "doc2"),
+        ("c", "0", "doc1"),
+    ] {
+        op.import_row(key, amount, "INR", source).await?;
+    }
+    let goal = |goal: &str, run: &str| Goal {
+        goal: goal.into(),
+        run_id: run.into(),
+        input_refs: vec!["a".into(), "b".into(), "c".into()],
+        provider: Provider::Offline,
+        consent: false,
+    };
+    assert!(reviewer.plan_goal(goal("summary", "r")).await.is_err());
+    assert!(b.plan_goal(goal("summary", "r")).await.is_err());
+    for text in [
+        "post the total",
+        "bank reconciliation summary",
+        "anything else",
+    ] {
+        assert!(op.plan_goal(goal(text, "r")).await.is_err());
+    }
+    let plan = op.plan_goal(goal("Find exceptions", "checked")).await?;
+    assert_eq!(plan.intent, "risk");
+    let mut unsafe_plan = plan.tasks.clone();
+    unsafe_plan.remove(3);
+    assert!(op.submit(&unsafe_plan).await.is_err());
+    unsafe_plan = plan.tasks.clone();
+    unsafe_plan[1].permissions.push("write".into());
+    assert!(op.submit(&unsafe_plan).await.is_err());
+    op.submit(&plan.tasks).await?;
+    let results = op.resume("checked").await?;
+    assert!(results.iter().all(|r| r.1 == "completed"));
+    let report = results.iter().find(|r| r.0 == "report").unwrap();
+    let evidence: serde_json::Value = serde_json::from_str(report.3.as_ref().unwrap())?;
+    let out = &evidence["analysis"]["report"];
+    assert_eq!(out["totals"]["net"], "10.00");
+    assert_eq!(out["review_candidates"].as_array().unwrap().len(), 2);
+    assert_eq!(out["verified_by"], "A09");
+    let plan = op.plan_goal(goal("સરવાળો", "altered")).await?;
+    op.submit(&plan.tasks).await?;
+    for _ in 0..2 {
+        op.execute(op.claim("altered").await?.unwrap()).await?;
+    }
+    sqlx::query("UPDATE jobs SET result=json_set(result,'$.analysis.net','999') WHERE task='totals' AND run='altered'").execute(&op.db).await?;
+    let blocked = op.resume("altered").await?;
+    assert!(blocked.iter().any(|r| r.0 == "verify" && r.1 == "failed"));
+    assert!(blocked
+        .iter()
+        .any(|r| r.0 == "report" && r.1 == "blocked" && r.3.is_none()));
+    Ok(())
+}
+
+#[tokio::test]
+async fn recover_started_only() -> Result<()> {
+    let (db, op, _, _) = setup().await?;
+    op.import_row("X", "1", "INR", "fixture").await?;
+    for name in ["unstarted", "crashed"] {
+        let tasks = op
+            .plan_index(runtime::IndexGoal {
+                run_id: name.into(),
+                input_refs: vec!["X".into()],
+            })
+            .await?;
+        op.submit(&tasks).await?;
+    }
+    let old = op.claim("crashed").await?.unwrap();
+    assert_eq!(db.recover_interrupted().await?, 0);
+    sqlx::query("UPDATE jobs SET until_time=0 WHERE run='crashed'")
+        .execute(&db.0)
+        .await?;
+    assert_eq!(db.recover_interrupted().await?, 1);
+    assert!(op.execute(old).await.is_err());
+    assert!(op
+        .status("crashed")
+        .await?
+        .iter()
+        .all(|r| r.1 == "completed"));
+    assert!(op
+        .status("unstarted")
+        .await?
+        .iter()
+        .all(|r| r.1 == "queued"));
+    assert_eq!(db.recover_interrupted().await?, 0);
+    Ok(())
+}

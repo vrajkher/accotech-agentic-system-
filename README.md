@@ -1,5 +1,7 @@
 # AccoTech Agentic System
 
+See the [Sprint 1 task runner](docs/sprint1.md) for goal planning, verification and optional provider setup.
+
 Local development build covering parts of phases 1–3 and 5–8 of [Master Plan v1.3](MASTER_PLAN.md).
 Use synthetic records only. The first release here exercises the infrastructure.
 Bank reconciliation is excluded. See the [phase tracker](docs/delivery.md) for available workflows and remaining work.

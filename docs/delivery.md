@@ -7,7 +7,7 @@ milestone and matching functionality remain excluded.
 | Phase | Delivered in the branch | Still open |
 |---|---|---|
 | 1 | Local profiles, identities, scoped SQL, decimal rows, append-only audit | Production identity management and host hardening |
-| 2 | 301 definitions, bounded reference indexing, delegation, lease recovery | Broader agent handlers and external worker qualification |
+| 2 | 301 definitions, bounded reference indexing, goal classification, ledger totals and exception checks, lease recovery | Broader agent handlers and external worker qualification |
 | 3 | Versioned corrections, skill packages, local memory, synthetic Hindsight transport tests, graph prototype | Live recall and resource benchmarks, complete scoped ontology |
 | 4 | Excluded | None in this build |
 | 5 | [15 worksheets and BOM calculations](phase5.md) | Remaining capabilities in schemas/coverage.json, jurisdiction packs, 18 costing methods and 36-step official close |

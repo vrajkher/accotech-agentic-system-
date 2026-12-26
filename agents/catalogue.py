@@ -20,7 +20,7 @@ roles = dict(version="1.3", roles=list(agents.values()))
 items = {}
 for key, name in re.findall(r"^\| ([FC]\d\d) \| ([^|]+) \|", plan, re.M):
     items[key] = "excluded" if key in {"C08"} else "deferred"
-for key in "F01 F04 F11 F14 F15 F19 F20 F21 F22 F24 F25 F26 F27 F39 F41 F42 F49 C01 C05".split():
+for key in "F01 F04 F11 F14 F15 F19 F20 F21 F22 F24 F25 F26 F27 F39 F41 F42 F49 F58 F59 F60 C01 C05".split():
     items[key] = "partial-local"
 assert len(items) == 80
 (root / "schemas/coverage.json").write_text(json.dumps(items, indent=2) + "\n")

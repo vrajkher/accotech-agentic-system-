@@ -1,0 +1,16 @@
+@prefix a: <urn:accotech:v1:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+a:ontology a owl:Ontology ; owl:versionInfo "1.0" .
+a:LedgerEntry a owl:Class .
+a:Source a owl:Class .
+a:Invoice a owl:Class .
+a:Product a owl:Class .
+a:CostCentre a owl:Class .
+a:Vendor a owl:Class ; rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/Party> .
+a:PurchaseContract a owl:Class ; rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/Contract> .
+a:source a owl:ObjectProperty ; rdfs:range a:Source .
+a:allocatedTo a owl:ObjectProperty ; rdfs:range a:CostCentre .
+a:amount a owl:DatatypeProperty .
+a:currency a owl:DatatypeProperty .
+a:status a owl:DatatypeProperty .

@@ -1,0 +1,9 @@
+name: source_index
+owner: A01
+version: 1
+rollback: 0
+sources: [MASTER_PLAN.md]
+jurisdiction: synthetic
+start: '2026-01-01'
+end: '2026-12-31'
+dependencies: []

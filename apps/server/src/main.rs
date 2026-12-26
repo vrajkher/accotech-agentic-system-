@@ -1,0 +1,197 @@
+use accotech_core::{Context, Store};
+use axum::{
+    extract::State,
+    http::{HeaderMap, StatusCode},
+    routing::get,
+    Json, Router,
+};
+use serde_json::{json, Value};
+type Response = Result<Json<Value>, StatusCode>;
+async fn auth(db: &Store, h: &HeaderMap) -> Result<Context, StatusCode> {
+    let get = |name: &str| {
+        h.get(name)
+            .and_then(|v| v.to_str().ok())
+            .ok_or(StatusCode::UNAUTHORIZED)
+    };
+    db.authenticate(
+        get("x-scope")?,
+        get("authorization")?
+            .strip_prefix("Bearer ")
+            .ok_or(StatusCode::UNAUTHORIZED)?,
+    )
+    .await
+    .map_err(|_| StatusCode::UNAUTHORIZED)
+}
+async fn profile(State(db): State<Store>, h: HeaderMap) -> Response {
+    let ctx = auth(&db, &h).await?;
+    Ok(Json(
+        json!({"profile":ctx.profile().await.map_err(|_|StatusCode::FORBIDDEN)?,"ledger":ctx.ledger().await.map_err(|_|StatusCode::FORBIDDEN)?}),
+    ))
+}
+async fn audit(State(db): State<Store>, h: HeaderMap) -> Response {
+    Ok(Json(json!(auth(&db, &h)
+        .await?
+        .history()
+        .await
+        .map_err(|_| StatusCode::FORBIDDEN)?)))
+}
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .init();
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let db =
+        Store::open(&std::env::var("ACCOTECH_DB").unwrap_or_else(|_| "accotech.db".into())).await?;
+    if args == ["sync-one"] {
+        let ctx = db
+            .authenticate(
+                &std::env::var("ACCOTECH_SCOPE")?,
+                &std::env::var("ACCOTECH_TOKEN")?,
+            )
+            .await?;
+        let remote = accotech_core::hindsight::LocalHindsight::new(
+            std::env::var("HINDSIGHT_PORT")?.parse()?,
+            std::env::var("HINDSIGHT_TOKEN")?,
+        );
+        println!("{}", ctx.sync_one(&remote).await?);
+        return Ok(());
+    }
+    if let [cmd, client, company, period, currency] = args.as_slice() {
+        anyhow::ensure!(cmd == "provision");
+        println!(
+            "{}",
+            json!(db.provision(client, company, period, currency).await?)
+        );
+        return Ok(());
+    }
+    anyhow::ensure!(
+        args == ["serve"],
+        "use serve or provision CLIENT COMPANY YYYY-MM CURRENCY"
+    );
+    let app = Router::new()
+        .route("/health", get(|| async { "ok" }))
+        .route("/v1/roles", get(roles))
+        .route("/v1/plan/index", post(plan))
+        .route("/v1/ledger", post(import))
+        .route("/v1/runs", post(submit))
+        .route("/v1/runs/{run}", get(status).delete(cancel))
+        .route("/v1/runs/{run}/resume", post(resume))
+        .route("/v1/profile", get(profile))
+        .route("/v1/audit", get(audit))
+        .route("/v1/memory", post(memory))
+        .with_state(db);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:7331").await?;
+    tracing::info!("Listening on 127.0.0.1:7331");
+    axum::serve(listener, app).await?;
+    Ok(())
+}
+use accotech_core::runtime::{Task, CATALOGUE};
+use axum::{extract::Path, routing::post};
+async fn roles(State(db): State<Store>, h: HeaderMap) -> Response {
+    auth(&db, &h).await?;
+    Ok(Json(json!(&*CATALOGUE)))
+}
+async fn submit(State(db): State<Store>, h: HeaderMap, Json(plan): Json<Vec<Task>>) -> Response {
+    Ok(Json(
+        json!({"created":auth(&db,&h).await?.submit(&plan).await.map_err(|_|StatusCode::CONFLICT)?}),
+    ))
+}
+async fn status(State(db): State<Store>, h: HeaderMap, Path(run): Path<String>) -> Response {
+    Ok(Json(json!(auth(&db, &h)
+        .await?
+        .status(&run)
+        .await
+        .map_err(|_| StatusCode::FORBIDDEN)?)))
+}
+async fn resume(State(db): State<Store>, h: HeaderMap, Path(run): Path<String>) -> Response {
+    Ok(Json(json!(auth(&db, &h)
+        .await?
+        .resume(&run)
+        .await
+        .map_err(|_| StatusCode::CONFLICT)?)))
+}
+async fn cancel(State(db): State<Store>, h: HeaderMap, Path(run): Path<String>) -> Response {
+    auth(&db, &h)
+        .await?
+        .cancel(&run)
+        .await
+        .map_err(|_| StatusCode::CONFLICT)?;
+    Ok(Json(json!({"cancelled":true})))
+}
+#[derive(serde::Deserialize)]
+struct Input {
+    reference: String,
+    amount: String,
+    currency: String,
+    source: String,
+}
+async fn import(State(db): State<Store>, h: HeaderMap, Json(i): Json<Input>) -> Response {
+    auth(&db, &h)
+        .await?
+        .import_row(&i.reference, &i.amount, &i.currency, &i.source)
+        .await
+        .map_err(|_| StatusCode::CONFLICT)?;
+    Ok(Json(json!({"imported":true})))
+}
+use accotech_core::memory::Draft;
+#[derive(serde::Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
+enum MemoryRequest {
+    Propose {
+        draft: Draft,
+    },
+    Approve {
+        key: String,
+        revision: i64,
+    },
+    Revoke {
+        key: String,
+        revision: i64,
+        erase: bool,
+    },
+    Revisions {
+        key: String,
+    },
+    Recall {
+        query: String,
+    },
+    Reflect {
+        query: String,
+    },
+    Expire,
+}
+async fn memory(State(db): State<Store>, h: HeaderMap, Json(req): Json<MemoryRequest>) -> Response {
+    let ctx = auth(&db, &h).await?;
+    operate(ctx, req)
+        .await
+        .map(Json)
+        .map_err(|_| StatusCode::FORBIDDEN)
+}
+async fn operate(ctx: Context, req: MemoryRequest) -> anyhow::Result<Value> {
+    use MemoryRequest::*;
+    Ok(match req {
+        Propose { draft } => json!({"revision":ctx.propose(&draft).await?}),
+        Approve { key, revision } => json!(ctx.approve(&key, revision).await?),
+        Revoke {
+            key,
+            revision,
+            erase,
+        } => json!(ctx.revoke(&key, revision, erase).await?),
+        Revisions { key } => json!(ctx.revisions(&key).await?),
+        Recall { query } => json!(ctx.recall(&query, None).await?),
+        Reflect { query } => json!(ctx.reflect(&query).await?),
+        Expire => json!(ctx.expire().await?),
+    })
+}
+async fn plan(
+    State(db): State<Store>,
+    h: HeaderMap,
+    Json(goal): Json<accotech_core::runtime::IndexGoal>,
+) -> Response {
+    Ok(Json(json!(auth(&db, &h)
+        .await?
+        .plan_index(goal)
+        .await
+        .map_err(|_| StatusCode::FORBIDDEN)?)))
+}

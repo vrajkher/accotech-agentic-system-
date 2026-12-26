@@ -1,0 +1,15 @@
+[package]
+name="accotech-core"
+version="0.1.0"
+edition="2021"
+[dependencies]
+sqlx.workspace=true
+anyhow.workspace=true
+tokio.workspace=true
+serde.workspace=true
+serde_json.workspace=true
+uuid.workspace=true
+rust_decimal="1"
+sha2="0.10"
+tracing.workspace=true
+ureq={version="3",default-features=false,features=["json"]}

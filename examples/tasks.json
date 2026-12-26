@@ -1,0 +1,21 @@
+[
+  {
+    "schema_version": 1,
+    "goal_id": "control",
+    "task_id": "inspect",
+    "parent_task_id": null,
+    "run_id": "synthetic-run",
+    "client_id": "synthetic",
+    "company_id": "one",
+    "period": "2026-03",
+    "from_agent": "A00",
+    "to_agent": "A01",
+    "capability": "inspect_refs",
+    "goal": "Index authorized source references",
+    "input_refs": ["X"],
+    "permissions": ["read_scoped_documents"],
+    "rule_version": "1.3",
+    "max_attempts": 3,
+    "expected_output": "reference_index"
+  }
+]

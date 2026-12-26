@@ -1,0 +1,1811 @@
+{
+  "version": "1.3",
+  "roles": [
+    {
+      "id": "A00",
+      "parent": null,
+      "goal": "Master",
+      "excluded": false
+    },
+    {
+      "id": "A01",
+      "parent": "A00",
+      "goal": "Document intelligence",
+      "excluded": false
+    },
+    {
+      "id": "A02",
+      "parent": "A00",
+      "goal": "Invoice",
+      "excluded": false
+    },
+    {
+      "id": "A03",
+      "parent": "A00",
+      "goal": "Accounting",
+      "excluded": false
+    },
+    {
+      "id": "A04",
+      "parent": "A00",
+      "goal": "Reconciliation",
+      "excluded": false
+    },
+    {
+      "id": "A05",
+      "parent": "A00",
+      "goal": "Chief Cost Accounting & Cost Management Super Agent",
+      "excluded": false
+    },
+    {
+      "id": "A06",
+      "parent": "A00",
+      "goal": "Taxation",
+      "excluded": false
+    },
+    {
+      "id": "A07",
+      "parent": "A00",
+      "goal": "Payroll",
+      "excluded": false
+    },
+    {
+      "id": "A08",
+      "parent": "A00",
+      "goal": "Risk",
+      "excluded": false
+    },
+    {
+      "id": "A09",
+      "parent": "A00",
+      "goal": "Independent verification",
+      "excluded": false
+    },
+    {
+      "id": "A10",
+      "parent": "A00",
+      "goal": "Client service",
+      "excluded": false
+    },
+    {
+      "id": "A11",
+      "parent": "A00",
+      "goal": "Operations",
+      "excluded": false
+    },
+    {
+      "id": "A12",
+      "parent": "A00",
+      "goal": "Reporting",
+      "excluded": false
+    },
+    {
+      "id": "A13",
+      "parent": "A00",
+      "goal": "Agent librarian",
+      "excluded": false
+    },
+    {
+      "id": "A14",
+      "parent": "A00",
+      "goal": "Skill development",
+      "excluded": false
+    },
+    {
+      "id": "A15",
+      "parent": "A00",
+      "goal": "Continuous improvement",
+      "excluded": false
+    },
+    {
+      "id": "A16",
+      "parent": "A00",
+      "goal": "MCP and infrastructure",
+      "excluded": false
+    },
+    {
+      "id": "A00.01",
+      "parent": "A00",
+      "goal": "Goal understanding",
+      "excluded": false
+    },
+    {
+      "id": "A00.02",
+      "parent": "A00",
+      "goal": "Strategic planning",
+      "excluded": false
+    },
+    {
+      "id": "A00.03",
+      "parent": "A00",
+      "goal": "Task decomposition",
+      "excluded": false
+    },
+    {
+      "id": "A00.04",
+      "parent": "A00",
+      "goal": "Agent selection",
+      "excluded": false
+    },
+    {
+      "id": "A00.05",
+      "parent": "A00",
+      "goal": "Resource allocation",
+      "excluded": false
+    },
+    {
+      "id": "A00.06",
+      "parent": "A00",
+      "goal": "Multi-agent coordination",
+      "excluded": false
+    },
+    {
+      "id": "A00.07",
+      "parent": "A00",
+      "goal": "Progress monitoring",
+      "excluded": false
+    },
+    {
+      "id": "A00.08",
+      "parent": "A00",
+      "goal": "Decision support",
+      "excluded": false
+    },
+    {
+      "id": "A00.09",
+      "parent": "A00",
+      "goal": "Recovery",
+      "excluded": false
+    },
+    {
+      "id": "A00.10",
+      "parent": "A00",
+      "goal": "Final evaluation",
+      "excluded": false
+    },
+    {
+      "id": "A01.01",
+      "parent": "A01",
+      "goal": "Document collection",
+      "excluded": false
+    },
+    {
+      "id": "A01.02",
+      "parent": "A01",
+      "goal": "PDF intelligence",
+      "excluded": false
+    },
+    {
+      "id": "A01.03",
+      "parent": "A01",
+      "goal": "Excel intelligence",
+      "excluded": false
+    },
+    {
+      "id": "A01.04",
+      "parent": "A01",
+      "goal": "OCR",
+      "excluded": false
+    },
+    {
+      "id": "A01.05",
+      "parent": "A01",
+      "goal": "Document classification",
+      "excluded": false
+    },
+    {
+      "id": "A01.06",
+      "parent": "A01",
+      "goal": "Data extraction",
+      "excluded": false
+    },
+    {
+      "id": "A01.07",
+      "parent": "A01",
+      "goal": "Document validation",
+      "excluded": false
+    },
+    {
+      "id": "A01.08",
+      "parent": "A01",
+      "goal": "Duplicate detection",
+      "excluded": false
+    },
+    {
+      "id": "A01.09",
+      "parent": "A01",
+      "goal": "Missing documents",
+      "excluded": false
+    },
+    {
+      "id": "A01.10",
+      "parent": "A01",
+      "goal": "Document archiving",
+      "excluded": false
+    },
+    {
+      "id": "A02.01",
+      "parent": "A02",
+      "goal": "Invoice collection",
+      "excluded": false
+    },
+    {
+      "id": "A02.02",
+      "parent": "A02",
+      "goal": "Invoice recognition",
+      "excluded": false
+    },
+    {
+      "id": "A02.03",
+      "parent": "A02",
+      "goal": "Invoice classification",
+      "excluded": false
+    },
+    {
+      "id": "A02.04",
+      "parent": "A02",
+      "goal": "Invoice verification",
+      "excluded": false
+    },
+    {
+      "id": "A02.05",
+      "parent": "A02",
+      "goal": "Invoice generation",
+      "excluded": false
+    },
+    {
+      "id": "A02.06",
+      "parent": "A02",
+      "goal": "Invoice coding",
+      "excluded": false
+    },
+    {
+      "id": "A02.07",
+      "parent": "A02",
+      "goal": "Input-output matching",
+      "excluded": false
+    },
+    {
+      "id": "A02.08",
+      "parent": "A02",
+      "goal": "Invoice risk detection",
+      "excluded": false
+    },
+    {
+      "id": "A03.01",
+      "parent": "A03",
+      "goal": "Company initialization",
+      "excluded": false
+    },
+    {
+      "id": "A03.02",
+      "parent": "A03",
+      "goal": "Chart of accounts",
+      "excluded": false
+    },
+    {
+      "id": "A03.03",
+      "parent": "A03",
+      "goal": "Ledger mapping",
+      "excluded": false
+    },
+    {
+      "id": "A03.04",
+      "parent": "A03",
+      "goal": "Transaction classification",
+      "excluded": false
+    },
+    {
+      "id": "A03.05",
+      "parent": "A03",
+      "goal": "Journal entry",
+      "excluded": false
+    },
+    {
+      "id": "A03.06",
+      "parent": "A03",
+      "goal": "Purchase accounting",
+      "excluded": false
+    },
+    {
+      "id": "A03.07",
+      "parent": "A03",
+      "goal": "Sales accounting",
+      "excluded": false
+    },
+    {
+      "id": "A03.08",
+      "parent": "A03",
+      "goal": "Payment accounting",
+      "excluded": false
+    },
+    {
+      "id": "A03.09",
+      "parent": "A03",
+      "goal": "Receipt accounting",
+      "excluded": false
+    },
+    {
+      "id": "A03.10",
+      "parent": "A03",
+      "goal": "Contra entry",
+      "excluded": false
+    },
+    {
+      "id": "A03.11",
+      "parent": "A03",
+      "goal": "Adjustment entry",
+      "excluded": false
+    },
+    {
+      "id": "A03.12",
+      "parent": "A03",
+      "goal": "Month-end closing",
+      "excluded": false
+    },
+    {
+      "id": "A04.01",
+      "parent": "A04",
+      "goal": "Bank statement processing",
+      "excluded": true
+    },
+    {
+      "id": "A04.02",
+      "parent": "A04",
+      "goal": "Ledger extraction",
+      "excluded": false
+    },
+    {
+      "id": "A04.03",
+      "parent": "A04",
+      "goal": "Exact matching",
+      "excluded": false
+    },
+    {
+      "id": "A04.04",
+      "parent": "A04",
+      "goal": "Partial matching",
+      "excluded": false
+    },
+    {
+      "id": "A04.05",
+      "parent": "A04",
+      "goal": "One-to-many matching",
+      "excluded": false
+    },
+    {
+      "id": "A04.06",
+      "parent": "A04",
+      "goal": "Many-to-one matching",
+      "excluded": false
+    },
+    {
+      "id": "A04.07",
+      "parent": "A04",
+      "goal": "Vendor reconciliation",
+      "excluded": false
+    },
+    {
+      "id": "A04.08",
+      "parent": "A04",
+      "goal": "Customer reconciliation",
+      "excluded": false
+    },
+    {
+      "id": "A04.09",
+      "parent": "A04",
+      "goal": "Four-flow reconciliation",
+      "excluded": false
+    },
+    {
+      "id": "A04.10",
+      "parent": "A04",
+      "goal": "Difference investigation",
+      "excluded": false
+    },
+    {
+      "id": "A04.11",
+      "parent": "A04",
+      "goal": "Unmatched transactions",
+      "excluded": false
+    },
+    {
+      "id": "A04.12",
+      "parent": "A04",
+      "goal": "BRS report",
+      "excluded": true
+    },
+    {
+      "id": "A05.01",
+      "parent": "A05",
+      "goal": "Material cost",
+      "excluded": false
+    },
+    {
+      "id": "A05.02",
+      "parent": "A05",
+      "goal": "Labour cost",
+      "excluded": false
+    },
+    {
+      "id": "A05.03",
+      "parent": "A05",
+      "goal": "Overhead cost",
+      "excluded": false
+    },
+    {
+      "id": "A05.04",
+      "parent": "A05",
+      "goal": "Product and production costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.05",
+      "parent": "A05",
+      "goal": "Standard costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.06",
+      "parent": "A05",
+      "goal": "Budget management",
+      "excluded": false
+    },
+    {
+      "id": "A05.07",
+      "parent": "A05",
+      "goal": "Variance analysis",
+      "excluded": false
+    },
+    {
+      "id": "A05.08",
+      "parent": "A05",
+      "goal": "Cost control and reduction",
+      "excluded": false
+    },
+    {
+      "id": "A05.09",
+      "parent": "A05",
+      "goal": "Profitability",
+      "excluded": false
+    },
+    {
+      "id": "A05.10",
+      "parent": "A05",
+      "goal": "Pricing",
+      "excluded": false
+    },
+    {
+      "id": "A05.11",
+      "parent": "A05",
+      "goal": "Management decisions",
+      "excluded": false
+    },
+    {
+      "id": "A05.12",
+      "parent": "A05",
+      "goal": "Cost audit and verification",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.01",
+      "parent": "A05.01",
+      "goal": "Material classification",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.02",
+      "parent": "A05.01",
+      "goal": "Purchase analysis",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.03",
+      "parent": "A05.01",
+      "goal": "Price variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.04",
+      "parent": "A05.01",
+      "goal": "Consumption",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.05",
+      "parent": "A05.01",
+      "goal": "Usage variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.06",
+      "parent": "A05.01",
+      "goal": "Mix variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.07",
+      "parent": "A05.01",
+      "goal": "Yield variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.08",
+      "parent": "A05.01",
+      "goal": "Scrap and wastage",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.09",
+      "parent": "A05.01",
+      "goal": "Inventory valuation",
+      "excluded": false
+    },
+    {
+      "id": "A05.01.10",
+      "parent": "A05.01",
+      "goal": "Material optimization",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.01",
+      "parent": "A05.02",
+      "goal": "Employee cost collection",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.02",
+      "parent": "A05.02",
+      "goal": "Direct labour",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.03",
+      "parent": "A05.02",
+      "goal": "Indirect labour",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.04",
+      "parent": "A05.02",
+      "goal": "Labour hours",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.05",
+      "parent": "A05.02",
+      "goal": "Rate variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.06",
+      "parent": "A05.02",
+      "goal": "Efficiency variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.07",
+      "parent": "A05.02",
+      "goal": "Idle time",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.08",
+      "parent": "A05.02",
+      "goal": "Overtime",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.09",
+      "parent": "A05.02",
+      "goal": "Productivity",
+      "excluded": false
+    },
+    {
+      "id": "A05.02.10",
+      "parent": "A05.02",
+      "goal": "Labour optimization",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.01",
+      "parent": "A05.03",
+      "goal": "Factory overhead",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.02",
+      "parent": "A05.03",
+      "goal": "Administrative overhead",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.03",
+      "parent": "A05.03",
+      "goal": "Selling overhead",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.04",
+      "parent": "A05.03",
+      "goal": "Distribution overhead",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.05",
+      "parent": "A05.03",
+      "goal": "Cost centre allocation",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.06",
+      "parent": "A05.03",
+      "goal": "Primary apportionment",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.07",
+      "parent": "A05.03",
+      "goal": "Secondary apportionment",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.08",
+      "parent": "A05.03",
+      "goal": "Machine hour rate",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.09",
+      "parent": "A05.03",
+      "goal": "Overhead absorption",
+      "excluded": false
+    },
+    {
+      "id": "A05.03.10",
+      "parent": "A05.03",
+      "goal": "Under/over absorption",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.01",
+      "parent": "A05.04",
+      "goal": "Bill of materials",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.02",
+      "parent": "A05.04",
+      "goal": "Manufacturing routing",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.03",
+      "parent": "A05.04",
+      "goal": "Production order cost",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.04",
+      "parent": "A05.04",
+      "goal": "Work in progress",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.05",
+      "parent": "A05.04",
+      "goal": "Finished goods",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.06",
+      "parent": "A05.04",
+      "goal": "Process costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.07",
+      "parent": "A05.04",
+      "goal": "Job costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.08",
+      "parent": "A05.04",
+      "goal": "Batch costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.09",
+      "parent": "A05.04",
+      "goal": "Joint product costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.04.10",
+      "parent": "A05.04",
+      "goal": "By-product costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.01",
+      "parent": "A05.05",
+      "goal": "Standard material rate",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.02",
+      "parent": "A05.05",
+      "goal": "Standard material quantity",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.03",
+      "parent": "A05.05",
+      "goal": "Standard labour rate",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.04",
+      "parent": "A05.05",
+      "goal": "Standard labour hours",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.05",
+      "parent": "A05.05",
+      "goal": "Standard overhead",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.06",
+      "parent": "A05.05",
+      "goal": "Standard machine cost",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.07",
+      "parent": "A05.05",
+      "goal": "Standard BOM",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.08",
+      "parent": "A05.05",
+      "goal": "Standard cost roll-up",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.09",
+      "parent": "A05.05",
+      "goal": "Historical cost comparison",
+      "excluded": false
+    },
+    {
+      "id": "A05.05.10",
+      "parent": "A05.05",
+      "goal": "Standard cost revision",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.01",
+      "parent": "A05.06",
+      "goal": "Sales budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.02",
+      "parent": "A05.06",
+      "goal": "Production budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.03",
+      "parent": "A05.06",
+      "goal": "Purchase budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.04",
+      "parent": "A05.06",
+      "goal": "Material budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.05",
+      "parent": "A05.06",
+      "goal": "Labour budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.06",
+      "parent": "A05.06",
+      "goal": "Overhead budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.07",
+      "parent": "A05.06",
+      "goal": "Cash budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.08",
+      "parent": "A05.06",
+      "goal": "Capital expenditure budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.09",
+      "parent": "A05.06",
+      "goal": "Flexible budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.06.10",
+      "parent": "A05.06",
+      "goal": "Master budget",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.01",
+      "parent": "A05.07",
+      "goal": "Material variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.02",
+      "parent": "A05.07",
+      "goal": "Labour variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.03",
+      "parent": "A05.07",
+      "goal": "Variable overhead variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.04",
+      "parent": "A05.07",
+      "goal": "Fixed overhead variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.05",
+      "parent": "A05.07",
+      "goal": "Sales price variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.06",
+      "parent": "A05.07",
+      "goal": "Sales volume variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.07",
+      "parent": "A05.07",
+      "goal": "Sales mix variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.08",
+      "parent": "A05.07",
+      "goal": "Capacity variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.09",
+      "parent": "A05.07",
+      "goal": "Profit variance",
+      "excluded": false
+    },
+    {
+      "id": "A05.07.10",
+      "parent": "A05.07",
+      "goal": "Root cause analysis",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.01",
+      "parent": "A05.08",
+      "goal": "Abnormal cost detection",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.02",
+      "parent": "A05.08",
+      "goal": "Cost leakage",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.03",
+      "parent": "A05.08",
+      "goal": "Waste reduction",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.04",
+      "parent": "A05.08",
+      "goal": "Energy cost",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.05",
+      "parent": "A05.08",
+      "goal": "Vendor comparison",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.06",
+      "parent": "A05.08",
+      "goal": "Procurement optimization",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.07",
+      "parent": "A05.08",
+      "goal": "Capacity optimization",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.08",
+      "parent": "A05.08",
+      "goal": "Value engineering",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.09",
+      "parent": "A05.08",
+      "goal": "Kaizen costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.08.10",
+      "parent": "A05.08",
+      "goal": "Cost saving tracking",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.01",
+      "parent": "A05.09",
+      "goal": "Product",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.02",
+      "parent": "A05.09",
+      "goal": "Customer",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.03",
+      "parent": "A05.09",
+      "goal": "Order",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.04",
+      "parent": "A05.09",
+      "goal": "Branch",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.05",
+      "parent": "A05.09",
+      "goal": "Department",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.06",
+      "parent": "A05.09",
+      "goal": "Project",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.07",
+      "parent": "A05.09",
+      "goal": "Channel",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.08",
+      "parent": "A05.09",
+      "goal": "Contribution analysis",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.09",
+      "parent": "A05.09",
+      "goal": "Segment",
+      "excluded": false
+    },
+    {
+      "id": "A05.09.10",
+      "parent": "A05.09",
+      "goal": "Profit bridge",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.01",
+      "parent": "A05.10",
+      "goal": "Cost-plus pricing",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.02",
+      "parent": "A05.10",
+      "goal": "Target costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.03",
+      "parent": "A05.10",
+      "goal": "Marginal cost pricing",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.04",
+      "parent": "A05.10",
+      "goal": "Minimum selling price",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.05",
+      "parent": "A05.10",
+      "goal": "Quotation preparation",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.06",
+      "parent": "A05.10",
+      "goal": "Tender costing",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.07",
+      "parent": "A05.10",
+      "goal": "Discount impact",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.08",
+      "parent": "A05.10",
+      "goal": "Pricing sensitivity",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.09",
+      "parent": "A05.10",
+      "goal": "Transfer pricing support",
+      "excluded": false
+    },
+    {
+      "id": "A05.10.10",
+      "parent": "A05.10",
+      "goal": "Price revision",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.01",
+      "parent": "A05.11",
+      "goal": "Make or buy",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.02",
+      "parent": "A05.11",
+      "goal": "Break-even analysis",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.03",
+      "parent": "A05.11",
+      "goal": "Cost-volume-profit",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.04",
+      "parent": "A05.11",
+      "goal": "Product mix optimization",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.05",
+      "parent": "A05.11",
+      "goal": "Limiting factor",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.06",
+      "parent": "A05.11",
+      "goal": "Special order",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.07",
+      "parent": "A05.11",
+      "goal": "Shutdown decision",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.08",
+      "parent": "A05.11",
+      "goal": "Outsourcing",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.09",
+      "parent": "A05.11",
+      "goal": "Investment appraisal",
+      "excluded": false
+    },
+    {
+      "id": "A05.11.10",
+      "parent": "A05.11",
+      "goal": "What-if simulation",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.01",
+      "parent": "A05.12",
+      "goal": "Cost records",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.02",
+      "parent": "A05.12",
+      "goal": "Cost sheet",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.03",
+      "parent": "A05.12",
+      "goal": "BOM",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.04",
+      "parent": "A05.12",
+      "goal": "Inventory reconciliation",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.05",
+      "parent": "A05.12",
+      "goal": "Cost centre checks",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.06",
+      "parent": "A05.12",
+      "goal": "Cost-to-financial reconciliation",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.07",
+      "parent": "A05.12",
+      "goal": "Allocation rules",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.08",
+      "parent": "A05.12",
+      "goal": "Cost standards review",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.09",
+      "parent": "A05.12",
+      "goal": "Audit evidence",
+      "excluded": false
+    },
+    {
+      "id": "A05.12.10",
+      "parent": "A05.12",
+      "goal": "Cost audit draft",
+      "excluded": false
+    },
+    {
+      "id": "A06.01",
+      "parent": "A06",
+      "goal": "Tax knowledge",
+      "excluded": false
+    },
+    {
+      "id": "A06.02",
+      "parent": "A06",
+      "goal": "Tax classification",
+      "excluded": false
+    },
+    {
+      "id": "A06.03",
+      "parent": "A06",
+      "goal": "Tax rates",
+      "excluded": false
+    },
+    {
+      "id": "A06.04",
+      "parent": "A06",
+      "goal": "Tax calculation",
+      "excluded": false
+    },
+    {
+      "id": "A06.05",
+      "parent": "A06",
+      "goal": "Tax reconciliation",
+      "excluded": false
+    },
+    {
+      "id": "A06.06",
+      "parent": "A06",
+      "goal": "Return preparation",
+      "excluded": false
+    },
+    {
+      "id": "A06.07",
+      "parent": "A06",
+      "goal": "Return verification",
+      "excluded": false
+    },
+    {
+      "id": "A06.08",
+      "parent": "A06",
+      "goal": "Authorized filing",
+      "excluded": false
+    },
+    {
+      "id": "A06.09",
+      "parent": "A06",
+      "goal": "Filing status",
+      "excluded": false
+    },
+    {
+      "id": "A06.10",
+      "parent": "A06",
+      "goal": "Tax evidence",
+      "excluded": false
+    },
+    {
+      "id": "A06.11",
+      "parent": "A06",
+      "goal": "Tax risk",
+      "excluded": false
+    },
+    {
+      "id": "A06.12",
+      "parent": "A06",
+      "goal": "Tax policy monitoring",
+      "excluded": false
+    },
+    {
+      "id": "A07.01",
+      "parent": "A07",
+      "goal": "Employee master",
+      "excluded": false
+    },
+    {
+      "id": "A07.02",
+      "parent": "A07",
+      "goal": "Attendance",
+      "excluded": false
+    },
+    {
+      "id": "A07.03",
+      "parent": "A07",
+      "goal": "Salary calculation",
+      "excluded": false
+    },
+    {
+      "id": "A07.04",
+      "parent": "A07",
+      "goal": "Leave management",
+      "excluded": false
+    },
+    {
+      "id": "A07.05",
+      "parent": "A07",
+      "goal": "Statutory contributions",
+      "excluded": false
+    },
+    {
+      "id": "A07.06",
+      "parent": "A07",
+      "goal": "Salary tax",
+      "excluded": false
+    },
+    {
+      "id": "A07.07",
+      "parent": "A07",
+      "goal": "Payroll verification",
+      "excluded": false
+    },
+    {
+      "id": "A07.08",
+      "parent": "A07",
+      "goal": "Payroll reporting",
+      "excluded": false
+    },
+    {
+      "id": "A08.01",
+      "parent": "A08",
+      "goal": "Accounting risk",
+      "excluded": false
+    },
+    {
+      "id": "A08.02",
+      "parent": "A08",
+      "goal": "Operational risk",
+      "excluded": false
+    },
+    {
+      "id": "A08.03",
+      "parent": "A08",
+      "goal": "Compliance risk",
+      "excluded": false
+    },
+    {
+      "id": "A08.04",
+      "parent": "A08",
+      "goal": "Duplicate payment risk",
+      "excluded": false
+    },
+    {
+      "id": "A08.05",
+      "parent": "A08",
+      "goal": "Abnormal transactions",
+      "excluded": false
+    },
+    {
+      "id": "A08.06",
+      "parent": "A08",
+      "goal": "Revenue risk",
+      "excluded": false
+    },
+    {
+      "id": "A08.07",
+      "parent": "A08",
+      "goal": "Expense risk",
+      "excluded": false
+    },
+    {
+      "id": "A08.08",
+      "parent": "A08",
+      "goal": "Receivable aging",
+      "excluded": false
+    },
+    {
+      "id": "A08.09",
+      "parent": "A08",
+      "goal": "Payable aging",
+      "excluded": false
+    },
+    {
+      "id": "A08.10",
+      "parent": "A08",
+      "goal": "Risk scoring",
+      "excluded": false
+    },
+    {
+      "id": "A09.01",
+      "parent": "A09",
+      "goal": "Mathematical checks",
+      "excluded": false
+    },
+    {
+      "id": "A09.02",
+      "parent": "A09",
+      "goal": "Debit-credit checks",
+      "excluded": false
+    },
+    {
+      "id": "A09.03",
+      "parent": "A09",
+      "goal": "Source document verification",
+      "excluded": false
+    },
+    {
+      "id": "A09.04",
+      "parent": "A09",
+      "goal": "Ledger checks",
+      "excluded": false
+    },
+    {
+      "id": "A09.05",
+      "parent": "A09",
+      "goal": "Balance checks",
+      "excluded": false
+    },
+    {
+      "id": "A09.06",
+      "parent": "A09",
+      "goal": "Rule compliance",
+      "excluded": false
+    },
+    {
+      "id": "A09.07",
+      "parent": "A09",
+      "goal": "Cross-system checks",
+      "excluded": false
+    },
+    {
+      "id": "A09.08",
+      "parent": "A09",
+      "goal": "Evidence verification",
+      "excluded": false
+    },
+    {
+      "id": "A09.09",
+      "parent": "A09",
+      "goal": "Independent recalculation",
+      "excluded": false
+    },
+    {
+      "id": "A09.10",
+      "parent": "A09",
+      "goal": "Final quality review",
+      "excluded": false
+    },
+    {
+      "id": "A10.01",
+      "parent": "A10",
+      "goal": "Client onboarding",
+      "excluded": false
+    },
+    {
+      "id": "A10.02",
+      "parent": "A10",
+      "goal": "Customer profile",
+      "excluded": false
+    },
+    {
+      "id": "A10.03",
+      "parent": "A10",
+      "goal": "Query understanding",
+      "excluded": false
+    },
+    {
+      "id": "A10.04",
+      "parent": "A10",
+      "goal": "Communication drafting",
+      "excluded": false
+    },
+    {
+      "id": "A10.05",
+      "parent": "A10",
+      "goal": "Document reminders",
+      "excluded": false
+    },
+    {
+      "id": "A10.06",
+      "parent": "A10",
+      "goal": "Customer confirmation",
+      "excluded": false
+    },
+    {
+      "id": "A10.07",
+      "parent": "A10",
+      "goal": "Feedback analysis",
+      "excluded": false
+    },
+    {
+      "id": "A10.08",
+      "parent": "A10",
+      "goal": "Renewal management",
+      "excluded": false
+    },
+    {
+      "id": "A11.01",
+      "parent": "A11",
+      "goal": "Task scheduler",
+      "excluded": false
+    },
+    {
+      "id": "A11.02",
+      "parent": "A11",
+      "goal": "Workload management",
+      "excluded": false
+    },
+    {
+      "id": "A11.03",
+      "parent": "A11",
+      "goal": "Deadline monitoring",
+      "excluded": false
+    },
+    {
+      "id": "A11.04",
+      "parent": "A11",
+      "goal": "Staff coordination",
+      "excluded": false
+    },
+    {
+      "id": "A11.05",
+      "parent": "A11",
+      "goal": "Performance analysis",
+      "excluded": false
+    },
+    {
+      "id": "A11.06",
+      "parent": "A11",
+      "goal": "Token monitoring",
+      "excluded": false
+    },
+    {
+      "id": "A11.07",
+      "parent": "A11",
+      "goal": "Cost monitoring",
+      "excluded": false
+    },
+    {
+      "id": "A11.08",
+      "parent": "A11",
+      "goal": "Resource management",
+      "excluded": false
+    },
+    {
+      "id": "A11.09",
+      "parent": "A11",
+      "goal": "Exception escalation",
+      "excluded": false
+    },
+    {
+      "id": "A11.10",
+      "parent": "A11",
+      "goal": "Daily operations summary",
+      "excluded": false
+    },
+    {
+      "id": "A12.01",
+      "parent": "A12",
+      "goal": "Trial balance",
+      "excluded": false
+    },
+    {
+      "id": "A12.02",
+      "parent": "A12",
+      "goal": "Profit and loss",
+      "excluded": false
+    },
+    {
+      "id": "A12.03",
+      "parent": "A12",
+      "goal": "Balance sheet",
+      "excluded": false
+    },
+    {
+      "id": "A12.04",
+      "parent": "A12",
+      "goal": "Cash flow",
+      "excluded": false
+    },
+    {
+      "id": "A12.05",
+      "parent": "A12",
+      "goal": "MIS reporting",
+      "excluded": false
+    },
+    {
+      "id": "A12.06",
+      "parent": "A12",
+      "goal": "Financial analysis",
+      "excluded": false
+    },
+    {
+      "id": "A12.07",
+      "parent": "A12",
+      "goal": "Budget reporting",
+      "excluded": false
+    },
+    {
+      "id": "A12.08",
+      "parent": "A12",
+      "goal": "Dashboard generation",
+      "excluded": false
+    },
+    {
+      "id": "A12.09",
+      "parent": "A12",
+      "goal": "Audit report preparation",
+      "excluded": false
+    },
+    {
+      "id": "A12.10",
+      "parent": "A12",
+      "goal": "Management summary",
+      "excluded": false
+    },
+    {
+      "id": "A13.01",
+      "parent": "A13",
+      "goal": "Knowledge collection",
+      "excluded": false
+    },
+    {
+      "id": "A13.02",
+      "parent": "A13",
+      "goal": "Knowledge classification",
+      "excluded": false
+    },
+    {
+      "id": "A13.03",
+      "parent": "A13",
+      "goal": "Knowledge retrieval",
+      "excluded": false
+    },
+    {
+      "id": "A13.04",
+      "parent": "A13",
+      "goal": "Memory management",
+      "excluded": false
+    },
+    {
+      "id": "A13.05",
+      "parent": "A13",
+      "goal": "Knowledge graph",
+      "excluded": false
+    },
+    {
+      "id": "A13.06",
+      "parent": "A13",
+      "goal": "SOP management",
+      "excluded": false
+    },
+    {
+      "id": "A13.07",
+      "parent": "A13",
+      "goal": "Document indexing",
+      "excluded": false
+    },
+    {
+      "id": "A13.08",
+      "parent": "A13",
+      "goal": "Knowledge versioning",
+      "excluded": false
+    },
+    {
+      "id": "A14.01",
+      "parent": "A14",
+      "goal": "Skill discovery",
+      "excluded": false
+    },
+    {
+      "id": "A14.02",
+      "parent": "A14",
+      "goal": "Skill builder",
+      "excluded": false
+    },
+    {
+      "id": "A14.03",
+      "parent": "A14",
+      "goal": "Skill testing",
+      "excluded": false
+    },
+    {
+      "id": "A14.04",
+      "parent": "A14",
+      "goal": "Skill validation",
+      "excluded": false
+    },
+    {
+      "id": "A14.05",
+      "parent": "A14",
+      "goal": "Skill optimization",
+      "excluded": false
+    },
+    {
+      "id": "A14.06",
+      "parent": "A14",
+      "goal": "Skill versioning",
+      "excluded": false
+    },
+    {
+      "id": "A14.07",
+      "parent": "A14",
+      "goal": "Skill distribution",
+      "excluded": false
+    },
+    {
+      "id": "A14.08",
+      "parent": "A14",
+      "goal": "Skill rollback",
+      "excluded": false
+    },
+    {
+      "id": "A15.01",
+      "parent": "A15",
+      "goal": "Error analysis",
+      "excluded": false
+    },
+    {
+      "id": "A15.02",
+      "parent": "A15",
+      "goal": "Root cause analysis",
+      "excluded": false
+    },
+    {
+      "id": "A15.03",
+      "parent": "A15",
+      "goal": "Experience learning",
+      "excluded": false
+    },
+    {
+      "id": "A15.04",
+      "parent": "A15",
+      "goal": "Feedback learning",
+      "excluded": false
+    },
+    {
+      "id": "A15.05",
+      "parent": "A15",
+      "goal": "Performance evaluation",
+      "excluded": false
+    },
+    {
+      "id": "A15.06",
+      "parent": "A15",
+      "goal": "Improvement proposal",
+      "excluded": false
+    },
+    {
+      "id": "A15.07",
+      "parent": "A15",
+      "goal": "Regression testing",
+      "excluded": false
+    },
+    {
+      "id": "A15.08",
+      "parent": "A15",
+      "goal": "Improvement approval coordination",
+      "excluded": false
+    },
+    {
+      "id": "A16.01",
+      "parent": "A16",
+      "goal": "MCP discovery",
+      "excluded": false
+    },
+    {
+      "id": "A16.02",
+      "parent": "A16",
+      "goal": "Tool registration",
+      "excluded": false
+    },
+    {
+      "id": "A16.03",
+      "parent": "A16",
+      "goal": "Connection monitoring",
+      "excluded": false
+    },
+    {
+      "id": "A16.04",
+      "parent": "A16",
+      "goal": "Permission monitoring",
+      "excluded": false
+    },
+    {
+      "id": "A16.05",
+      "parent": "A16",
+      "goal": "Database management",
+      "excluded": false
+    },
+    {
+      "id": "A16.06",
+      "parent": "A16",
+      "goal": "Backup",
+      "excluded": false
+    },
+    {
+      "id": "A16.07",
+      "parent": "A16",
+      "goal": "Infrastructure health",
+      "excluded": false
+    },
+    {
+      "id": "A16.08",
+      "parent": "A16",
+      "goal": "Recovery coordination",
+      "excluded": false
+    }
+  ]
+}

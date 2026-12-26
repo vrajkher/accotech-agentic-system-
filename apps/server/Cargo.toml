@@ -1,0 +1,13 @@
+[package]
+name="accotech"
+version="0.1.0"
+edition="2021"
+[dependencies]
+accotech-core={path="../../crates/core"}
+tokio.workspace=true
+anyhow.workspace=true
+axum="0.8"
+tracing-subscriber="0.3"
+tracing.workspace=true
+serde.workspace=true
+serde_json.workspace=true

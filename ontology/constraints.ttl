@@ -1,0 +1,8 @@
+@prefix a: <urn:accotech:v1:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+a:EntryShape a sh:NodeShape ; sh:targetClass a:LedgerEntry ;
+ sh:property [ sh:path a:amount ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path a:currency ; sh:pattern "^[A-Z]{3}$" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path a:status ; sh:in ("proposed" "verified") ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path a:source ; sh:class a:Source ; sh:minCount 1 ] .

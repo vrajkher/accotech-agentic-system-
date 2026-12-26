@@ -1,4 +1,5 @@
 # Foundation contracts and delivery status
+See [the delivery tracker](delivery.md) for subsequent builds. The following describes the original foundation milestone.
 
 The original master plan remains the reference catalogue. This branch follows
 the owner's revised sequence. Complete foundation, runtime and memory checks

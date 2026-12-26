@@ -370,3 +370,58 @@ async fn review_cycle() -> Result<()> {
     assert_eq!(a.reviews().await?[0]["state"], "expired");
     Ok(())
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn scale_250_scopes() -> Result<()> {
+    use std::time::Instant;
+    let db = Store::open(":memory:").await?;
+    let mut queue = tokio::task::JoinSet::new();
+    let mut times = Vec::new();
+    let start = Instant::now();
+    for n in 0..250 {
+        let db = db.clone();
+        let queued = Instant::now();
+        if queue.len() >= 8 {
+            times.push(queue.join_next().await.unwrap()??);
+        }
+        queue.spawn(async move {
+            let delay = queued.elapsed().as_micros();
+            let name = format!("tenant-{n}");
+            let creds = db.provision(&name, "shared", "2026-03", "INR").await?;
+            let op = db.authenticate(&creds[0].0, &creds[0].2).await?;
+            op.import_row("same", "1", "INR", &name).await?;
+            let plan = op
+                .plan_index(runtime::IndexGoal {
+                    run_id: "same".into(),
+                    input_refs: vec!["same".into()],
+                })
+                .await?;
+            assert!(op.submit(&plan).await?);
+            assert!(!op.submit(&plan).await?);
+            let results = op.resume("same").await?;
+            assert_eq!(results.len(), 3);
+            for (_, state, count, evidence) in results {
+                assert_eq!(state, "completed");
+                assert_eq!(count, 1);
+                let output: serde_json::Value = serde_json::from_str(&evidence.unwrap())?;
+                assert_eq!(output["output_refs"], serde_json::json!([name]));
+            }
+            assert_eq!(
+                op.history()
+                    .await?
+                    .iter()
+                    .filter(|e| e.2 == "complete")
+                    .count(),
+                3
+            );
+            Ok::<_, anyhow::Error>(delay)
+        });
+    }
+    while let Some(r) = queue.join_next().await {
+        times.push(r??);
+    }
+    times.sort_unstable();
+    assert_eq!(times.len(), 250);
+    println!("250 synthetic clients, 750 tasks, 8 concurrent runs, {:?} elapsed, p95 dispatch delay {} us, 0 model calls",start.elapsed(),times[237]);
+    Ok(())
+}

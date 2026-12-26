@@ -199,3 +199,17 @@ class TestSystem(unittest.TestCase):
             finally:
                 server.shutdown()
                 thread.join()
+
+    def test_z_restore(self):
+        profile = api(self.reader, "profile")
+        audit = api(self.reader, "audit")
+        self.stop()
+        original = Path(self.env["ACCOTECH_DB"])
+        backup = original.with_suffix(".snapshot")
+        shutil.copyfile(original, backup)
+        restored = original.with_suffix(".restored")
+        shutil.copyfile(backup, restored)
+        self.env["ACCOTECH_DB"] = str(restored)
+        self.start()
+        self.assertEqual(api(self.reader, "profile"), profile)
+        self.assertEqual(api(self.reader, "audit"), audit)

@@ -1,20 +1,21 @@
 # AccoTech Agentic System
 
-Local development build for phases 1–3 of [Master Plan v1.3](MASTER_PLAN.md).
+Local development build covering parts of phases 1–3 and 5–8 of [Master Plan v1.3](MASTER_PLAN.md).
 Use synthetic records only. The first release here exercises the infrastructure.
-Bank reconciliation is excluded. Business workflows and the desktop UI are deferred.
+Bank reconciliation is excluded. See the [phase tracker](docs/delivery.md) for available workflows and remaining work.
 
 ## Run locally
 
-Use stable Rust with Cargo, rustfmt and Clippy. A C compiler builds bundled SQLite.
+Use Node 24 with npm and stable Rust with Cargo, rustfmt and Clippy. A C compiler builds bundled SQLite.
 Python 3.12 is needed for the graph, package tools and black-box tests.
 
 ```sh
+(cd apps/dashboard && npm ci && npm run build)
 cargo build --locked
 umask 077
 mkdir -p private
 export ACCOTECH_DB="$PWD/private/local.db"
-target/debug/accotech provision synthetic one 2026-03 INR
+target/debug/accotech provision synthetic one 2026-03 INR > private/credentials.json
 target/debug/accotech serve
 ```
 
@@ -22,7 +23,7 @@ Provision once per client, company and month. Save the three returned
 `[scope, role, bearer_token]` triples privately. Provisioning is a trusted
 local administrator operation. Give each identity to its designated user.
 Only token digests are stored. Use separate operator and reviewer identities.
-The service binds to 127.0.0.1 on port 7331. Only GET /health is public.
+The service binds to 127.0.0.1 on port 7331. The public routes serve the dashboard and health check. API records require authentication. Open http://127.0.0.1:7331 and load the local credentials file for synthetic testing.
 
 Set ACCOTECH_SCOPE and ACCOTECH_TOKEN in your local environment. Never commit
 these values. This command checks the active profile without writing any data.
@@ -49,6 +50,9 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 cargo build --locked
 python -m unittest discover -s tests -v
+python -m pip install playwright
+python -m playwright install chromium
+python tests/ui.py
 cargo test retrieval_benchmark_v1 -- --nocapture
 ```
 

@@ -226,3 +226,82 @@ async fn retrieval_benchmark_v1() -> Result<()> {
     assert_eq!(hits, keys.len());
     Ok(())
 }
+
+fn sample(i: usize) -> finance::Worksheet {
+    let f = &finance::FORMS[i];
+    finance::Worksheet {
+        kind: f["kind"].as_str().unwrap().into(),
+        reference: format!("src-{i}"),
+        inputs: serde_json::from_value(f["inputs"].clone()).unwrap(),
+    }
+}
+#[tokio::test]
+async fn finance_controls() -> Result<()> {
+    let (_, a, _, b) = setup().await?;
+    let checks = [
+        ("unit_cost", "20"),
+        ("total_variance", "210"),
+        ("total", "1180"),
+        ("difference", "0"),
+        ("closing_value", "440"),
+        ("flexible", "11600"),
+        ("profit", "500"),
+        ("observed_net", "1100"),
+        ("saving_if_purchased", "50"),
+        ("outstanding", "600"),
+        ("outstanding", "600"),
+        ("checked_net", "8000"),
+        ("fixture_tax", "180"),
+        ("allocated", "500"),
+        ("rd_auxiliary", "1000"),
+    ];
+    assert_eq!(finance::FORMS.len(), checks.len());
+    for (i, (field, expected)) in checks.iter().enumerate() {
+        let mut w = sample(i);
+        let amount = finance::FORMS[i]["amount"].as_str().unwrap();
+        a.import_row(&w.reference, amount, "INR", "test/1").await?;
+        let result = a.preview(&w).await?;
+        assert_eq!(result.findings[*field], *expected, "{}", w.kind);
+        if i == 1 {
+            assert_eq!(result.findings["price_effect"], "120");
+            assert_eq!(result.findings["usage_effect"], "90");
+        }
+        assert!(b.preview(&w).await.is_err());
+        assert!(w.calculate(&a.profile().await?, "0", "test").is_err());
+        w.inputs.pop_first();
+        assert!(a.preview(&w).await.is_err());
+    }
+    for (i, key, v) in [
+        (0, "units", "0"),
+        (0, "driver_hours", "0"),
+        (2, "date", "2026-03-32"),
+        (3, "credit", "10"),
+        (12, "category", "unknown"),
+        (13, "used_hours", "610"),
+    ] {
+        let mut w = sample(i);
+        w.inputs.insert(key.into(), v.into());
+        assert!(a.preview(&w).await.is_err());
+    }
+    Ok(())
+}
+#[test]
+fn bom_controls() -> Result<()> {
+    use finance::*;
+    let mut items = serde_json::from_str::<std::collections::BTreeMap<String, Part>>(
+        r#"{"a":{"unit":"pc","components":[{"item":"b","quantity":"2","unit":"pc"}]},"b":{"unit":"pc","components":[{"item":"c","quantity":"3","unit":"kg"}]},"c":{"unit":"kg","price":"4","components":[]}}"#,
+    )?;
+    assert_eq!(roll_up(&items, "a")?.to_string(), "24");
+    items.get_mut("b").unwrap().unit = "kg".into();
+    assert!(roll_up(&items, "a").is_err());
+    items.get_mut("b").unwrap().unit = "pc".into();
+    let c = items.get_mut("c").unwrap();
+    c.price = None;
+    c.components.push(Component {
+        item: "a".into(),
+        quantity: "1".into(),
+        unit: "pc".into(),
+    });
+    assert!(roll_up(&items, "a").is_err());
+    Ok(())
+}

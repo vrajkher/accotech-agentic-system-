@@ -1,0 +1,17 @@
+[
+ {"kind":"production","owner":"A05","title":"Production cost","amount":"2000","inputs":{"product":"Batch A","units":"100","opening_wip":"200","materials":"1200","labour":"500","overhead":"300","driver_hours":"60","closing_wip":"200"}},
+ {"kind":"variance","owner":"A05","title":"Material variance","amount":"1200","inputs":{"material":"Cotton","actual_kg":"120","actual_price":"10","allowed_kg":"110","standard_price":"9"}},
+ {"kind":"invoice","owner":"A02","title":"Purchase invoice","amount":"1180","inputs":{"supplier":"Example Mill","invoice":"INV-101","date":"2026-03-15","net":"1000","tax":"180","total":"1180","expense_account":"Materials","payable_account":"Trade creditors"}},
+ {"kind":"journal","owner":"A03","title":"Journal draft","amount":"500","inputs":{"debit_account":"Wages","credit_account":"Wages due","debit":"500","credit":"500"}},
+ {"kind":"stock","owner":"A05","title":"Inventory movement","amount":"440","inputs":{"item":"Cotton","opening_units":"40","received":"80","issued":"76","unit_cost":"10"}},
+ {"kind":"budget","owner":"A05","title":"Flexible budget","amount":"12000","inputs":{"centre":"Production","fixed":"3000","variable_rate":"20","planned_units":"400","actual_units":"430","actual_cost":"12000"}},
+ {"kind":"pricing","owner":"A05","title":"Pricing scenario","amount":"2000","inputs":{"product":"Batch A","units":"100","cost":"2000","selling_price":"25","target_margin_pct":"20"}},
+ {"kind":"savings","owner":"A05","title":"Cost reduction","amount":"8800","inputs":{"initiative":"Scrap control","baseline":"10000","target":"8000","actual":"8800","implementation_cost":"100"}},
+ {"kind":"decision","owner":"A05","title":"Make or buy","amount":"5000","inputs":{"item":"Part A","units":"100","variable_make":"42","avoidable_fixed":"800","buy_price":"49","freight":"50"}},
+ {"kind":"receivable","owner":"A08","title":"Receivable aging","amount":"600","inputs":{"party":"Sample customer","due":"2026-01-01","as_of":"2026-03-31","invoice_total":"1000","paid":"400"}},
+ {"kind":"payable","owner":"A08","title":"Payable aging","amount":"600","inputs":{"party":"Example Mill","due":"2026-01-01","as_of":"2026-03-31","invoice_total":"1000","paid":"400"}},
+ {"kind":"payroll","owner":"A07","title":"Payroll check","amount":"8000","inputs":{"batch":"Team A","gross":"10000","deductions":"2000","net":"8000"}},
+ {"kind":"tax","owner":"A06","title":"Synthetic tax worksheet","amount":"180","inputs":{"category":"fixture-18","taxable":"1000","declared":"180"}},
+ {"kind":"allocation","owner":"A05","title":"Overhead allocation","amount":"3000","inputs":{"centre":"Machining","pool":"3000","total_hours":"600","used_hours":"100"}},
+ {"kind":"project","owner":"A05","title":"Project allocation","amount":"4000","inputs":{"project":"Prototype","material":"2000","labour":"1400","other":"600","rd_share_pct":"25"}}
+]

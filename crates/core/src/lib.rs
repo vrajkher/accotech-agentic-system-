@@ -178,6 +178,7 @@ impl Context {
     }
 }
 pub mod adapters;
+pub mod finance;
 pub mod hindsight;
 pub mod memory;
 pub mod runtime;

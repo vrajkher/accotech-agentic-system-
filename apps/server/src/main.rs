@@ -80,6 +80,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/v1/profile", get(profile))
         .route("/v1/audit", get(audit))
         .route("/v1/memory", post(memory))
+        .route("/v1/forms", get(forms))
+        .route("/v1/preview", post(preview))
+        .route("/v1/bom", post(bom))
         .with_state(db);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:7331").await?;
     tracing::info!("Listening on 127.0.0.1:7331");
@@ -194,4 +197,29 @@ async fn plan(
         .plan_index(goal)
         .await
         .map_err(|_| StatusCode::FORBIDDEN)?)))
+}
+
+use accotech_core::finance::{Worksheet, FORMS};
+async fn forms(State(db): State<Store>, h: HeaderMap) -> Response {
+    auth(&db, &h).await?;
+    Ok(Json(json!(&*FORMS)))
+}
+async fn preview(State(db): State<Store>, h: HeaderMap, Json(w): Json<Worksheet>) -> Response {
+    let report = auth(&db, &h)
+        .await?
+        .preview(&w)
+        .await
+        .map_err(|_| StatusCode::UNPROCESSABLE_ENTITY)?;
+    Ok(Json(json!(report)))
+}
+#[derive(serde::Deserialize)]
+struct Bom {
+    root: String,
+    items: std::collections::BTreeMap<String, accotech_core::finance::Part>,
+}
+async fn bom(State(db): State<Store>, h: HeaderMap, Json(b): Json<Bom>) -> Response {
+    auth(&db, &h).await?;
+    let cost = accotech_core::finance::roll_up(&b.items, &b.root)
+        .map_err(|_| StatusCode::UNPROCESSABLE_ENTITY)?;
+    Ok(Json(json!({"draft_unit_cost":cost.to_string()})))
 }

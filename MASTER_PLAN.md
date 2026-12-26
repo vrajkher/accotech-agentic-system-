@@ -1,8 +1,12 @@
 # AccoTech Agentic System — Master Development Plan
 
-**Version 1.2 · 26 December 2026 · Planning only**
+**Version 1.3 · 26 December 2026 · Planning only**
 
 > આ પ્રોજેક્ટમાં દરેક ગ્રાહકનું કામ અલગ રહેશે. મુખ્ય એજન્ટ કામ વહેંચશે, નિષ્ણાત ટીમો પુરાવા સાથે પરિણામ આપશે અને સ્વતંત્ર ચકાસણી પછી અધિકૃત વ્યક્તિ જરૂરી મંજૂરી આપશે. પ્રથમ કાર્યરત આવૃત્તિ બેંક અને ખાતાવહીનો મેળ કરીને તફાવતોનો અહેવાલ આપશે.
+
+**v1.3 · Cost management and ontology.** [A05 catalogue](#a05-catalogue) · [Cost workflows](#cost-workflows) · [Ontology](#ontology) · [Delivery gates](#cost-gates). The original BRS milestone remains first.
+
+> A05 હેઠળ 12 ટીમ અને 120 નિષ્ણાત ભૂમિકાઓ ખર્ચની ગણતરી, નિયંત્રણ અને નિર્ણયમાં મદદ કરશે. દરેક રકમનો મૂળ દસ્તાવેજ સુધીનો સંબંધ જોઈ શકાશે. કોઈપણ ખર્ચની ગણતરી અધૂરી હોય તો સિસ્ટમ કારણ બતાવીને અંતિમ મંજૂરી રોકશે.
 
 **v1.2 · Runtime and memory decision.** DSH Super Agent supplies the work-item design and an optional repository worker. OpenClaw routes conversations. Hermes Agent executes bounded specialist tasks and drafts reusable skills. Self-hosted Hindsight is the default open-source long-term agent memory. See [runtime ownership](#31-runtime-ownership), [handoffs](#44-cross-runtime-handoffs) and [memory](#94-hindsight-memory-service).
 
@@ -28,7 +32,7 @@ The hierarchy follows the requested super-agent team pattern. The DSH reference 
 
 ## 2. Decisions and boundaries
 
-- Use one runtime for 179 role definitions. Activate only the roles required for a task. A role may use deterministic code, a model, or both. There is no requirement to run 179 model sessions.
+- Use one runtime for 301 role definitions. Activate only the roles required for a task. A role may use deterministic code, a model, or both. There is no requirement to run 301 model sessions.
 - Use fixed-point decimal amounts with explicit currency, rounding rule and period. Preserve original inputs. Use deterministic code for balances, allocations and totals. Models can suggest classifications, identify missing evidence and draft explanations.
 - Default to read-only tools. Show changes as drafts. Require action-specific authority for writes, filing and sending. Bank transfers and salary disbursement are outside the planned execution scope.
 - Keep client data, database files, private skills, credentials and production logs out of this public repository. Use synthetic examples in code, issues and CI.
@@ -47,6 +51,10 @@ flowchart TD
     D --> X[Hermes scoped worker]
     X --> G
     H --> M[A13 memory broker]
+    D --> K[A05 cost teams]
+    K --> Q[Scoped graph validation]
+    Q --> F[Rust cost calculations]
+    F --> V
     M --> N[Hindsight client bank]
     S --> G[Policy and MCP gateway]
     G --> R[Read and prepare tools]
@@ -68,7 +76,9 @@ flowchart TD
 | Storage | SQLite initially, PostgreSQL for shared deployments | Durable tasks, transactions, approvals, audit and constraints |
 | Analytics | DuckDB | Read-only reporting on scoped snapshots |
 | Agent memory | Self-hosted Hindsight through A13 | Scoped long-term recall and synthesis of approved experience |
-| Business relationships | SQL links initially, optional SurrealDB graph projection | Rebuildable links between authoritative business records |
+| Financial ontology | Selected FIBO concepts, custom RDF/OWL, Protégé | Versioned definitions and mappings |
+| Relationship queries | Oxigraph and SPARQL | Rebuildable, client-scoped RDF projection from verified SQL records |
+| Graph validation | Rudof and SHACL | Structural integrity checks before costing and release |
 | Agent integrations | DSH Super Agent, OpenClaw, Hermes Agent | Separate work contexts, channel routing and delegated work |
 | Skills | Markdown, YAML, JSON Schema, tested handlers | Versioned knowledge, workflows and tools |
 | Models | OpenAI, DeepSeek and local provider adapters | Provider-independent structured output and usage records |
@@ -78,7 +88,7 @@ Keep the first delivery small. Use SQLite and file-based fixtures first. Add ext
 
 ### 3.1 Runtime ownership
 
-One controller owns each run. The Rust harness persists the work item, enforces policy, selects workers and controls completion. External runtimes are replaceable adapters. They do not add roles to the 179-role catalogue or entries to the 20 business connectors.
+One controller owns each run. The Rust harness persists the work item, enforces policy, selects workers and controls completion. External runtimes are replaceable adapters. They do not add roles to the 301-role catalogue or entries to the 20 business connectors.
 
 | Integration | Role bindings | Planned behavior | Hard boundary |
 |---|---|---|---|
@@ -99,10 +109,11 @@ One controller owns each run. The Rust harness persists the work item, enforces 
 | L0 – Human owner | Grant permissions, decide material exceptions and approve changes |
 | L1 – A00 Master | Accept goals, route work, manage dependencies and collect evidence |
 | L2 – A01–A16 | Twelve professional departments and four technical teams |
-| L3 – Specialists | Complete scoped tasks for their parent with explicit output contracts |
-| L4 – Skills and tools | Reusable procedures, calculations and authorized operations |
+| L3 – Direct reports | A05 delegates to 12 costing leads. Other teams delegate to specialists. |
+| L4 – Cost specialists | Each A05 lead delegates to ten specialist roles. |
+| Execution resources | Skills and tools are available to authorized roles at each level. |
 
-**17 super-agent roles + 162 specialist roles = 179 roles.** Human users, tools and skills are excluded from this count.
+**29 super-agent roles + 272 specialist roles = 301 roles.** The 17 original leads include A00 and A05. A05 adds 12 leads below it. The 152 specialists outside A05 plus 120 costing specialists make 272. The following table counts leaf specialists only. Human users, tools and skills are excluded from this count.
 
 | ID | Team | Specialists | Accountable output |
 |---|---|---:|---|
@@ -111,7 +122,7 @@ One controller owns each run. The Rust harness persists the work item, enforces 
 | A02 | Invoice | 8 | Invoice register and discrepancies |
 | A03 | Accounting | 12 | Balanced voucher drafts and close checklist |
 | A04 | Reconciliation | 12 | Matched groups and bank reconciliation statement |
-| A05 | Cost accounting | 10 | Cost sheets with allocation bases |
+| A05 | Chief Cost Accounting & Cost Management Super Agent | 120 | Twelve teams, reconciled costs and decision support |
 | A06 | Taxation | 12 | Versioned calculations and filing evidence |
 | A07 | Payroll | 8 | Payroll reconciliation and exceptions |
 | A08 | Risk | 10 | Ranked findings with evidence |
@@ -201,20 +212,225 @@ One controller owns each run. The Rust harness persists the work item, enforces 
 | A04.11 | Unmatched transactions |
 | A04.12 | BRS report |
 
-#### A05 · Cost accounting
+<a id="a05-catalogue"></a>
+
+#### A05 · Chief Cost Accounting & Cost Management Super Agent
+
+**133 roles within A05** comprise one chief, twelve leads and 120 specialists. Activate only the roles needed for a particular company, plant, period, cost object and method. A05.01–04 own cost accounting, A05.05–08 manage standards and control, and A05.09–12 cover decisions and assurance. The teams and workflow below are original proposals inspired by Kingdee's published functions. They do not claim to reproduce proprietary implementation details.
+
+| Lead | Department | Deliverable |
+|---|---|---|
+| A05.01 | Material cost | Quantity and value bridge by item and lot |
+| A05.02 | Labour cost | Payroll-to-timecard reconciliation and exceptions |
+| A05.03 | Overhead cost | Allocation schedule with drivers and residuals |
+| A05.04 | Product and production costing | Cost sheets by order, unit and stage |
+| A05.05 | Standard costing | Dated standard version and change report |
+| A05.06 | Budget management | Approved baseline and volume-adjusted budget |
+| A05.07 | Variance analysis | Reconciled variance bridge with source references |
+| A05.08 | Cost control and reduction | Opportunities, owners and verified realized savings |
+| A05.09 | Profitability | Contribution and full-cost views reconciled to results |
+| A05.10 | Pricing | Scenario ranges and draft quotations for review |
+| A05.11 | Management decisions | Alternatives with constraints, assumptions and sensitivities |
+| A05.12 | Cost audit and verification | Working papers for independent A09 verification |
+
+##### A05.01 · Material cost
 
 | Specialist ID | Responsibility |
 |---|---|
-| A05.01 | Material cost |
-| A05.02 | Labour cost |
-| A05.03 | Overhead allocation |
-| A05.04 | Inventory accounting |
-| A05.05 | Product costing |
-| A05.06 | Project costing |
-| A05.07 | Standard costing |
-| A05.08 | Variance analysis |
-| A05.09 | Cost optimization |
-| A05.10 | Profitability analysis |
+| A05.01.01 | Material classification |
+| A05.01.02 | Purchase analysis |
+| A05.01.03 | Price variance |
+| A05.01.04 | Consumption |
+| A05.01.05 | Usage variance |
+| A05.01.06 | Mix variance |
+| A05.01.07 | Yield variance |
+| A05.01.08 | Scrap and wastage |
+| A05.01.09 | Inventory valuation |
+| A05.01.10 | Material optimization |
+
+##### A05.02 · Labour cost
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.02.01 | Employee cost collection |
+| A05.02.02 | Direct labour |
+| A05.02.03 | Indirect labour |
+| A05.02.04 | Labour hours |
+| A05.02.05 | Rate variance |
+| A05.02.06 | Efficiency variance |
+| A05.02.07 | Idle time |
+| A05.02.08 | Overtime |
+| A05.02.09 | Productivity |
+| A05.02.10 | Labour optimization |
+
+##### A05.03 · Overhead cost
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.03.01 | Factory overhead |
+| A05.03.02 | Administrative overhead |
+| A05.03.03 | Selling overhead |
+| A05.03.04 | Distribution overhead |
+| A05.03.05 | Cost centre allocation |
+| A05.03.06 | Primary apportionment |
+| A05.03.07 | Secondary apportionment |
+| A05.03.08 | Machine hour rate |
+| A05.03.09 | Overhead absorption |
+| A05.03.10 | Under/over absorption |
+
+##### A05.04 · Product and production costing
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.04.01 | Bill of materials |
+| A05.04.02 | Manufacturing routing |
+| A05.04.03 | Production order cost |
+| A05.04.04 | Work in progress |
+| A05.04.05 | Finished goods |
+| A05.04.06 | Process costing |
+| A05.04.07 | Job costing |
+| A05.04.08 | Batch costing |
+| A05.04.09 | Joint product costing |
+| A05.04.10 | By-product costing |
+
+##### A05.05 · Standard costing
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.05.01 | Standard material rate |
+| A05.05.02 | Standard material quantity |
+| A05.05.03 | Standard labour rate |
+| A05.05.04 | Standard labour hours |
+| A05.05.05 | Standard overhead |
+| A05.05.06 | Standard machine cost |
+| A05.05.07 | Standard BOM |
+| A05.05.08 | Standard cost roll-up |
+| A05.05.09 | Historical cost comparison |
+| A05.05.10 | Standard cost revision |
+
+##### A05.06 · Budget management
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.06.01 | Sales budget |
+| A05.06.02 | Production budget |
+| A05.06.03 | Purchase budget |
+| A05.06.04 | Material budget |
+| A05.06.05 | Labour budget |
+| A05.06.06 | Overhead budget |
+| A05.06.07 | Cash budget |
+| A05.06.08 | Capital expenditure budget |
+| A05.06.09 | Flexible budget |
+| A05.06.10 | Master budget |
+
+##### A05.07 · Variance analysis
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.07.01 | Material variance |
+| A05.07.02 | Labour variance |
+| A05.07.03 | Variable overhead variance |
+| A05.07.04 | Fixed overhead variance |
+| A05.07.05 | Sales price variance |
+| A05.07.06 | Sales volume variance |
+| A05.07.07 | Sales mix variance |
+| A05.07.08 | Capacity variance |
+| A05.07.09 | Profit variance |
+| A05.07.10 | Root cause analysis |
+
+##### A05.08 · Cost control and reduction
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.08.01 | Abnormal cost detection |
+| A05.08.02 | Cost leakage |
+| A05.08.03 | Waste reduction |
+| A05.08.04 | Energy cost |
+| A05.08.05 | Vendor comparison |
+| A05.08.06 | Procurement optimization |
+| A05.08.07 | Capacity optimization |
+| A05.08.08 | Value engineering |
+| A05.08.09 | Kaizen costing |
+| A05.08.10 | Cost saving tracking |
+
+##### A05.09 · Profitability
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.09.01 | Product |
+| A05.09.02 | Customer |
+| A05.09.03 | Order |
+| A05.09.04 | Branch |
+| A05.09.05 | Department |
+| A05.09.06 | Project |
+| A05.09.07 | Channel |
+| A05.09.08 | Contribution analysis |
+| A05.09.09 | Segment |
+| A05.09.10 | Profit bridge |
+
+##### A05.10 · Pricing
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.10.01 | Cost-plus pricing |
+| A05.10.02 | Target costing |
+| A05.10.03 | Marginal cost pricing |
+| A05.10.04 | Minimum selling price |
+| A05.10.05 | Quotation preparation |
+| A05.10.06 | Tender costing |
+| A05.10.07 | Discount impact |
+| A05.10.08 | Pricing sensitivity |
+| A05.10.09 | Transfer pricing support |
+| A05.10.10 | Price revision |
+
+##### A05.11 · Management decisions
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.11.01 | Make or buy |
+| A05.11.02 | Break-even analysis |
+| A05.11.03 | Cost-volume-profit |
+| A05.11.04 | Product mix optimization |
+| A05.11.05 | Limiting factor |
+| A05.11.06 | Special order |
+| A05.11.07 | Shutdown decision |
+| A05.11.08 | Outsourcing |
+| A05.11.09 | Investment appraisal |
+| A05.11.10 | What-if simulation |
+
+##### A05.12 · Cost audit and verification
+
+| Specialist ID | Responsibility |
+|---|---|
+| A05.12.01 | Cost records |
+| A05.12.02 | Cost sheet |
+| A05.12.03 | BOM |
+| A05.12.04 | Inventory reconciliation |
+| A05.12.05 | Cost centre checks |
+| A05.12.06 | Cost-to-financial reconciliation |
+| A05.12.07 | Allocation rules |
+| A05.12.08 | Cost standards review |
+| A05.12.09 | Audit evidence |
+| A05.12.10 | Cost audit draft |
+
+##### Migration from v1.2
+
+Resolve old references using the catalogue version. The old two-part A05 IDs now designate leads. Reject unversioned legacy assignments with ambiguous meaning, preserve historical evidence and reissue active tasks only after review.
+
+| Previous role | v1.3 destination |
+|---|---|
+| v1.2 A05.01 · Material cost | A05.01 |
+| v1.2 A05.02 · Labour cost | A05.02 |
+| v1.2 A05.03 · Overhead allocation | A05.03 |
+| v1.2 A05.04 · Inventory accounting | A05.01.09 + A05.04.04 + A05.04.05 |
+| v1.2 A05.05 · Product costing | A05.04 |
+| v1.2 A05.06 · Project costing | A05.04.07 + A05.09.06 |
+| v1.2 A05.07 · Standard costing | A05.05 |
+| v1.2 A05.08 · Variance analysis | A05.07 |
+| v1.2 A05.09 · Cost optimization | A05.08 |
+| v1.2 A05.10 · Profitability analysis | A05.09 |
+
+Preserve F19–F22 under A05. F19 cost carry-forward uses A05.04. F20 inventory uses A05.01.09 and A05.04. F21 projects and F22 R&D use project-tagged job costs through A05.04.07 with A03 ledger mapping and separate auxiliary records. A12 retains F24 reporting ownership. A05.12 prepares cost audit evidence. A09 verifies independently and cannot be bypassed by A05.
 
 #### A06 · Taxation
 
@@ -583,6 +799,60 @@ The workflow builder stores a versioned definition with triggers, inputs, condit
 
 Collect documents → validate completeness → prepare vouchers → run reconciliation, tax checks and cost analysis on the same snapshot → verify → resolve exceptions → approve any changes → read back → regenerate reports. If inputs change, rerun affected checks. Hold closing when a required module is incomplete. Keep reports visibly provisional until checks pass.
 
+<a id="cost-workflows"></a>
+
+### 7.3 A05 · Cost accounting and management workflows
+
+**Inputs.** Pin client, company, plant, period, currency, method, policy, unit conversions, costing run ID and source revisions. Extract ledger and inventory data through C01–C08 and labour through C14 where available. Require approved bills of materials (BOM), routings, time sheets, capacity, production orders and work-in-progress (WIP) from the ERP or controlled imports. Record missing fields explicitly. A ledger alone cannot establish production cost.
+
+| Engine | How it works | Required output |
+|---|---|---|
+| E1 · Actual cost | Assign direct material, labour and expenses once. Allocate eligible overhead by effective drivers. Reconcile opening WIP + eligible inputs against finished output, closing WIP, losses and credits. | Product, order and cost-centre sheets with quantities, allocations, rounding and unabsorbed balances |
+| E2 · Standard cost roll-up | Validate dated BOM and routing. Convert units, calculate from components through subassemblies to finished goods and track labour, machine and overhead rates. Reject loops and ambiguous versions. | Versioned standard per unit, component tree and change from prior standard |
+| E3 · Continuous monitoring | On approved imports or scheduled checks, compare receipt prices, issues, yields, labour hours, WIP, stock, overhead rates, allocation bases and budget against thresholds. Separate a rate change from a change in activity volume. | Source-linked alert with amount at risk, confidence, responsible party and due date |
+| E4 · Cost management intelligence | Compare contribution, profitability, pricing, vendor, make-or-buy and constrained production scenarios. Keep forecast inputs separate from actuals. | Ranked options, assumptions, quality and capacity limits, sensitivity and realized savings tracker |
+
+Use Rust decimal calculations and explicit units. Report selling and distribution costs separately from inventory valuation. Apply only policy-eligible costs to production. For a straightforward batch with no losses or credits, completed cost equals opening WIP plus eligible period inputs less closing WIP. Divide by completed quantity only when positive. Separate cost of goods sold from cost of production through the finished inventory bridge.
+
+For material variance, adopt positive as adverse for cost increases. At actual output the price effect is actual quantity used × (actual price − standard price). The usage effect is standard price × (actual quantity used − allowed quantity). Their sum must equal actual material cost less the allowed standard cost. Keep purchasing and consumption timing differences separate. A hypothesis about a supplier or process remains unconfirmed until supported by source records.
+
+### 7.4 Proposed 36-step cost close
+
+Each step records owner, inputs, result, evidence and status. Mark inapplicable steps with a policy reason. A blocked prerequisite prevents dependent release. Pin the evidence snapshot and rerun affected steps after a correction. Steps 33–36 remain mandatory for an official close. Where a connector cannot close, require a verifiable manual receipt before reporting success.
+
+| Step | Operation | Step | Operation |
+|---:|---|---:|---|
+| 1 | Select company and plant | 19 | Apportion primary pools |
+| 2 | Freeze accounting period and source snapshot | 20 | Allocate service centres |
+| 3 | Select approved costing method and policy | 21 | Absorb overhead and expose residuals |
+| 4 | Validate centres and drivers | 22 | Reconcile production quantities |
+| 5 | Validate products and units | 23 | Validate opening WIP |
+| 6 | Validate BOM versions, routes and cycles | 24 | Value closing WIP |
+| 7 | Reconcile opening inventory | 25 | Account for process losses |
+| 8 | Collect purchase data | 26 | Allocate joint and by-product costs |
+| 9 | Match material receipts | 27 | Compute actual product costs |
+| 10 | Check issues and returns | 28 | Compare with frozen standards |
+| 11 | Calculate consumption | 29 | Explain and reconcile variances |
+| 12 | Separate scrap, rework and waste | 30 | Reconcile inventory movements |
+| 13 | Collect payroll and time records | 31 | Bridge cost and financial accounts |
+| 14 | Calculate labour cost | 32 | Rank exceptions by impact |
+| 15 | Collect machine hours | 33 | Obtain independent A09 verification |
+| 16 | Collect direct expenses | 34 | Collect professional approval for the exact snapshot |
+| 17 | Gather overhead pools | 35 | Execute authorized close and read back status |
+| 18 | Classify overhead by function and behavior | 36 | Release reviewed reports and archive evidence |
+
+### 7.5 Costing methods library
+
+| Group | Planned methods |
+|---|---|
+| Measurement and comparison | Absorption, marginal, standard |
+| Activity and resource drivers | Activity-based costing (ABC), time-driven ABC |
+| Design and continuous improvement | Target, Kaizen, life-cycle |
+| Production and services | Process, job, batch, contract, service, operating, joint product |
+| Management perspectives | Throughput accounting, lean accounting, environmental costing |
+
+Each of the 18 methods needs a versioned skill with applicability, units, required fields, worked examples, limitations and independently checked fixtures. Allow complementary methods in separate views. Never merge different costing bases into a single posting. Mark unsupported methods unavailable until tested.
+
 ## 8. Part 13 · MCP and integrations
 
 The gateway operates as an MCP client to approved servers and exposes selected internal operations through an MCP server. Some integrations will use native adapters behind the gateway. Each connector has a capability manifest, configuration validation, health checks, tool-level permissions, timeout policy, typed responses, audit records and explicit availability state.
@@ -680,6 +950,48 @@ Track match precision, missed matches, exception rates, review time, rework, lat
 
 Record approved updates in a durable outbox. During an outage, continue local deterministic checks, show degraded recall and queue only approved updates. Recheck scope, expiry and revocation before replay. Suppress duplicates after restart. For an upgrade, rebuild from the authoritative approved record set, compare recall and roll back via the provider interface if needed.
 
+<a id="ontology"></a>
+
+### 9.5 Open-source financial and cost ontology
+
+| Component | Planned use |
+|---|---|
+| FIBO | Reuse relevant party, contract and financial concepts. Pin the source release and record mappings and license notices. |
+| RDF and OWL | Define an application-owned vocabulary for ledgers, vouchers, invoice lines, payments, allocations, cost objects and production. Version stable identifiers and effective dates. |
+| Protégé | Optional desktop authoring and review. Publish vocabulary files through change review. |
+| Oxigraph | Embedded Rust RDF store for SPARQL queries over a rebuildable projection. Keep the published schema separate from private instance data. |
+| Rudof + SHACL | Validate explicit data constraints and store violations by entity, property, rule and source. Test supported shapes before release. |
+| Hindsight | Retain reviewed experience and explanations with links to approved facts under section 9.4. |
+
+Oxigraph replaces the optional SurrealDB graph projection in the default plan. No second graph service is required. SQL remains authoritative for postings and approvals. Use OWL for definitions, SHACL for data constraints and Rust for financial invariants. Do not assume an OWL reasoner is automatically available.
+
+```mermaid
+flowchart TD
+    P[Product] --> B[Versioned BOM]
+    B --> M[Material]
+    M --> R[Receipt line]
+    R --> I[Invoice line]
+    I --> V[Voucher]
+    V --> L[Ledger]
+    I --> S[Settlement]
+    S --> T[Bank transaction]
+    P --> O[Production order]
+    O --> C[Cost centre]
+    C --> D[Labour, machines and overhead]
+    O --> U[Material issues]
+    U --> M
+    O --> A[Actual cost]
+    A --> X[Variance]
+    B --> F[Standard cost]
+    F --> X
+```
+
+**Publication flow.** Read an approved snapshot, map records to stable scoped IDs, validate in a staging graph, run reconciliation checks and atomically publish the validated revision. A failed refresh keeps the last validated graph visible with a stale flag. Block the close if graph and ledger revisions disagree. Retain source record IDs, transformation versions and reviewers on derived facts. Never treat a suggested match as verified.
+
+**Scope and queries.** Serve approved parameterized SPARQL templates through A13 and the existing gateway. Use separate client stores with server-side access checks, bounded results and no unrestricted model-generated updates. For each variance, trace the relevant BOM or rate, order, issue, receipt, invoice and ledger record. Support reverse lookup from payment to invoice to voucher. Missing edges yield an incomplete-evidence finding.
+
+**Validation fixtures.** Require an invoice issuer, a voucher company and period, a referenced payment, valid dates, units and a ledger group. Reject cross-company references. Check cycles, missing conversions, balanced journals, allocation totals and duplicate use of amounts in Rust. Test schema migrations and rebuild the graph from SQL before switching versions.
+
 ## 10. Control centre and repository layout
 
 | Area | Planned screens | Essential interaction |
@@ -692,10 +1004,24 @@ Record approved updates in a durable outbox. During an outage, continue local de
 | Finance | Accounting, Reconciliation, Reports | Review differences and export verified results |
 | Operations | AI usage | Review quotas, latency, usage and budget |
 
-These 19 screens share a visible client, company, period and operating mode. Every result distinguishes draft, verified, approved and externally confirmed states.
+These 19 core screens share a visible client, company, period and operating mode. Every result distinguishes draft, verified, approved and externally confirmed states.
+
+### 10.1 Cost workspace
+
+Provide 18 specialized views inside the control centre. Share client, period, currency, method and actual/standard/scenario filters. Every summary drills through to the supporting calculation and evidence. Restrict employee-level detail to authorized roles.
+
+| Area | Views |
+|---|---|
+| Production | Cost overview, product costing, BOM explorer, material intelligence, labour intelligence, overhead centre |
+| Control | Cost centre analysis, standard costing, variance dashboard, budget control, profitability, cost reduction |
+| Decisions and assurance | Pricing simulator, what-if analysis, cost audit, exception centre, knowledge graph, management reports |
+
+### 10.2 Repository layout
 
 | Proposed path | Contents |
 |---|---|
+| `ontology/` | Vocabulary, FIBO mappings, SHACL shapes, version manifest, query templates and synthetic fixtures |
+| `crates/costing/`, `agents/A05/`, `workflows/cost-close/` | Calculation kernels, team manifests and 36-step close |
 | `apps/desktop/`, `apps/dashboard/`, `apps/server/` | Desktop wrapper, dashboard and local API |
 | `crates/agent-core/`, `crates/harness/`, `crates/orchestrator/` | Contracts, delegation and execution |
 | `crates/workflow/`, `crates/scheduler/` | Versioned workflows and durable queue |
@@ -741,11 +1067,39 @@ Deliver incremental changes with tests, migration notes and a runnable demonstra
 - **Connector truth.** Failure or missing credentials produce a clear blocked state. A simulated receipt cannot mark a live filing complete. A live integration requires an authorized test and recorded confirmation.
 - **Release.** Run formatting, linting, unit, contract, integration and UI tests. Publish a role and capability coverage report, connector status, unresolved defects, user guide and verified Windows build instructions. Only mark the full scope complete when each required deliverable has evidence.
 
+<a id="cost-gates"></a>
+
+### 11.3 Ontology and costing delivery gates
+
+Use the main roadmap for sequencing. Design schemas in phases 1–3, integrate after the phase 4 BRS demonstration, deliver costing in phases 5–7 and verify all supported combinations in phase 8.
+
+| Order | Deliverable | Acceptance evidence |
+|---:|---|---|
+| 1 | Cost data model and ontology | Versioned RDF, FIBO mappings and positive and negative SHACL fixtures |
+| 2 | Material, labour and overhead | Pools reconcile to sources with residuals explained |
+| 3 | BOM and production | Multi-level roll-up passes and circular BOM fails |
+| 4 | Actual and standard cost | Golden cases agree at unit and batch level |
+| 5 | Close workflow | All 36 decisions recorded, blocked close resumes safely |
+| 6 | Budget and variance | Volume-adjusted budget and variance bridge balance |
+| 7 | Reduction and profitability | Proposed savings separated from verified realized savings |
+| 8 | Pricing and decision support | Reproducible simulations without side effects |
+| 9 | Team orchestration | 12 leads and 120 specialists resolve uniquely under A05 and legacy IDs map correctly |
+| 10 | MCP, memory and models | Same scoped evidence with model disabled, no cross-client retrieval |
+| 11 | Dashboard and reporting | 18 cost views drill through to verified details |
+| 12 | Independent release review | A09 recomputes, human authorizes, external status is confirmed or marked blocked |
+
+**Golden case.** With 100 units completed, opening WIP 200, materials 1,200, labour 500, eligible overhead 300 and closing WIP 200, expect completed cost 2,000 and unit cost 20. For an actual 120 kg at 10 versus allowed 110 kg at 9, require price variance 120 adverse and usage variance 90 adverse, totaling 210. Do not add this analytical variance to the already recorded actual cost. A missing overhead driver, zero output or unapproved rate change must block the affected calculation or close.
+
 ## 12. Reference material and open dependencies
 
 - [Huisuanzhang accounting software](https://www.huisuanzhang.com/gongju/software.html) and [company workflow announcement](https://www.huisuanzhang.com/news/20480.html) describe the operational reference.
 - [HKEX draft business section](https://www1.hkexnews.hk/app/sehk/2025/107166/a122389/sehk25030701315.pdf) provides historical process descriptions, human interventions and service examples. Treat draft metrics as context, not acceptance targets.
 - [Tencent ClawPro](https://cloud.tencent.com/document/product/213/129156), [WeCom](https://cloud.tencent.com/document/product/213/129174), [skills](https://cloud.tencent.com/document/product/213/140292), [memory](https://cloud.tencent.com/document/product/213/140334) and [usage](https://cloud.tencent.com/document/product/213/140294) describe vendor capabilities. Confirm supported operations and availability against the deployment account before enabling them.
+
+### Cost and ontology references
+
+- Kingdee [actual cost accounting](https://www.kingdee.com/resources/ai-agent/1517196179110885697), [standard cost estimation](https://www.kingdee.com/resources/ai-agent/1573383717424612161), [cost monitoring](https://www.kingdee.com/resources/ai-agent/1573377356120834689) and [agent catalogue](https://www.kingdee.com/resources/ai-agent). The 36 steps in section 7.4 are a proposed implementation. The exact vendor sequence is undisclosed in the cited descriptions.
+- [FIBO](https://github.com/edmcouncil/fibo), [Oxigraph](https://github.com/oxigraph/oxigraph), [Rudof](https://github.com/rudof-project/rudof), [Protégé](https://github.com/protegeproject/protege), [OWL](https://www.w3.org/TR/owl2-overview/) and [SHACL](https://www.w3.org/TR/shacl/). Pin reviewed releases and check distribution terms for imported vocabularies and dependencies.
 
 ### Runtime and memory references
 

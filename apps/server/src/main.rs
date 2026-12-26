@@ -1,3 +1,4 @@
+mod dashboard;
 use accotech_core::{Context, Store};
 use axum::{
     extract::State,
@@ -85,6 +86,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/v1/bom", post(bom))
         .route("/v1/reviews", get(reviews).post(request_review))
         .route("/v1/decisions", post(decide))
+        .route("/", get(dashboard::asset))
+        .route("/app.js", get(dashboard::asset))
+        .route("/index.css", get(dashboard::asset))
         .with_state(db);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:7331").await?;
     tracing::info!("Listening on 127.0.0.1:7331");

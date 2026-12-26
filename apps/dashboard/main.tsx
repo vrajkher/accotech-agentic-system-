@@ -1,0 +1,1083 @@
+import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  LayoutDashboard,
+  BookOpen,
+  Calculator,
+  ClipboardCheck,
+  ShieldCheck,
+  Network,
+  History,
+  LogOut,
+  Upload,
+  Download,
+  RefreshCw,
+  FileText,
+  Building2,
+  Layers,
+  Plus,
+  Globe,
+  Library,
+  Workflow,
+  Check,
+  Inbox,
+} from "lucide-react";
+import "./style.css";
+type Cred = [string, string, string];
+type Fields = Record<string, string>;
+type Sheet = { kind: string; reference: string; inputs: Fields };
+type Template = {
+  kind: string;
+  title: string;
+  inputs: Fields;
+  owner: string;
+  amount: string;
+};
+type Report = {
+  currency: string;
+  period: string;
+  source: string;
+  amount: string;
+  findings: Fields;
+  rule: string;
+  owner: string;
+};
+type Review = {
+  ticket: string;
+  payload: { sheet: Sheet; report: Report };
+  fingerprint: string;
+  state: string;
+  created: number;
+  expires: number;
+  note: string;
+  receipt: string;
+  prior: string;
+};
+type Data = {
+  profile: {
+    client: string;
+    company: string;
+    role: string;
+    currency: string;
+    period: string;
+  };
+  ledger: string[][];
+  forms: Template[];
+  reviews: Review[];
+  audit: [number, string, string, string, number][];
+  roles: { id: string; parent: string; goal: string; excluded: boolean }[];
+};
+let gu = false;
+const tr = (a: string, b: string) => (gu ? b : a);
+const label = (s: string) =>
+  s.replaceAll("_", " ").replace(/^./, (v) => v.toUpperCase());
+const date = (s: number) =>
+  new Date(s * 1000).toLocaleString(gu ? "gu-IN" : "en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+function logo() {
+  return (
+    <strong className="logo">
+      <span>
+        <Layers size={24} />
+      </span>
+      AccoTech
+    </strong>
+  );
+}
+function Illustration() {
+  return (
+    <svg className="art" viewBox="0 0 510 300" aria-hidden="true">
+      <defs>
+        <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+          <circle cx="4" cy="4" r="1" fill="#8dc7af" opacity=".42" />
+        </pattern>
+      </defs>
+      <rect width="510" height="300" fill="url(#dots)" />
+      {[80, 40, 0].map((n, i) => (
+        <g key={n} transform={"translate(0 " + n + ")"}>
+          <path
+            d="M60 109L236 18Q245 14 254 18L449 103Q460 109 450 115L271 204Q262 209 253 204L61 121Q50 116 60 109"
+            stroke="#8bd9b7"
+            fill={["#164e48", "#1f7160", "#c9f4d7"][i]}
+          />
+        </g>
+      ))}
+      <path
+        d="M117 111L249 46M142 122L220 83M167 133L228 103"
+        stroke="#368270"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M219 155L266 130L303 135L376 93"
+        fill="none"
+        stroke="#134c45"
+        strokeWidth="6"
+      />
+      {[
+        [219, 155],
+        [266, 130],
+        [303, 135],
+        [376, 93],
+      ].map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r="6" fill="#10443d" />
+      ))}
+    </svg>
+  );
+}
+async function request(c: Cred, path: string, body?: unknown) {
+  const response = await fetch("/v1/" + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      "X-Scope": c[0],
+      Authorization: "Bearer " + c[2],
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  if (!response.ok)
+    throw Error(
+      (
+        {
+          401: "Check your scope and token.",
+          403: "Access denied for this role or revision.",
+          409: "Duplicate, expired or changed record. Refresh and check the original.",
+          422: "Check all fields, period and ledger amount against the worksheet.",
+        } as Record<number, string>
+      )[response.status] || "Request failed. Check the local service.",
+    );
+  return response.json();
+}
+function App() {
+  const [lang, setLang] = useState(false);
+  gu = lang;
+  document.documentElement.lang = lang ? "gu" : "en";
+  const [auth, setAuth] = useState<Cred>(),
+    [file, setFile] = useState<Cred[]>([]),
+    [error, fail] = useState("");
+  const language = (
+    <button className="plain" onClick={() => setLang(!lang)}>
+      <Globe size={16} />
+      {gu ? "English" : "ગુજરાતી"}
+    </button>
+  );
+  async function login(c: Cred) {
+    try {
+      await request(c, "profile");
+      setAuth(c);
+      setFile([]);
+      fail("");
+    } catch {
+      fail("Check your workspace credentials.");
+    }
+  }
+  if (auth)
+    return (
+      <Workspace
+        cred={auth}
+        language={language}
+        exit={() => setAuth(undefined)}
+      />
+    );
+  return (
+    <main className="signin">
+      <section className="intro">
+        {logo()}
+        <div>
+          <p className="eyebrow">FINANCE / OPERATIONS</p>
+          <h1>
+            {tr("Financial control,", "નાણાકીય નિયંત્રણ,")}
+            <br />
+            {tr("in one place.", "એક જ જગ્યાએ.")}
+          </h1>
+        </div>
+        <Illustration />
+        <small>AccoTech · {tr("Local workspace", "સ્થાનિક કાર્યક્ષેત્ર")}</small>
+      </section>
+      <section className="access">
+        {language}
+        <div>
+          <ShieldCheck color="#17785f" size={36} />
+          <h2>{tr("Open your workspace", "તમારું કાર્યક્ષેત્ર ખોલો")}</h2>
+          <p>
+            {tr(
+              "Use the scope and token issued for your company and accounting period.",
+              "કંપની અને સમયગાળા માટે આપેલ સ્કોપ અને ટોકન વાપરો.",
+            )}
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const d = new FormData(e.currentTarget);
+              login([
+                String(d.get("scope")).trim(),
+                "",
+                String(d.get("token")).trim(),
+              ]);
+            }}
+          >
+            <label>
+              Scope ID
+              <input required name="scope" placeholder="Workspace identifier" />
+            </label>
+            <label>
+              {tr("Access token", "ઍક્સેસ ટોકન")}
+              <input
+                type="password"
+                required
+                autoComplete="off"
+                name="token"
+                placeholder="••••••••••••"
+              />
+            </label>
+            <button className="primary">
+              {tr("Open workspace", "કાર્યક્ષેત્ર ખોલો")}
+              <ArrowRight size={17} />
+            </button>
+          </form>
+          <label className="file">
+            <Upload size={16} />
+            {tr("Load local credentials file", "સ્થાનિક ઓળખ ફાઇલ લોડ કરો")}
+            <input
+              aria-label="Credential file"
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                try {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const rows = JSON.parse(await f.text());
+                  if (
+                    !Array.isArray(rows) ||
+                    !rows.length ||
+                    !rows.every(
+                      (r) =>
+                        Array.isArray(r) &&
+                        r.length === 3 &&
+                        r.every((v) => typeof v === "string"),
+                    )
+                  )
+                    throw Error();
+                  setFile(rows);
+                  fail("");
+                } catch {
+                  fail("Invalid local credentials file.");
+                }
+              }}
+            />
+          </label>
+          <div className="line">
+            {file.map((c) => (
+              <button key={c[1]} onClick={() => login(c)}>
+                {label(c[1])}
+              </button>
+            ))}
+          </div>
+          <p role="alert" className="error">
+            {error}
+          </p>
+          <small>
+            {tr(
+              "Credentials stay in memory until sign-out.",
+              "સાઇન આઉટ સુધી ઓળખ માત્ર મેમરીમાં રહે છે.",
+            )}
+          </small>
+        </div>
+      </section>
+    </main>
+  );
+}
+function Info({ values }: { values: Fields }) {
+  return (
+    <dl>
+      {Object.entries(values).map(([k, v]) => (
+        <div key={k}>
+          <dt>{label(k)}</dt>
+          <dd>{String(v)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+function Results({ r }: { r: Report }) {
+  return (
+    <>
+      <h3>
+        {tr("Calculation", "ગણતરી")} · {r.currency}
+      </h3>
+      <Info values={r.findings} />
+      <small>
+        {r.source} · {r.owner} · {r.rule}
+      </small>
+    </>
+  );
+}
+function save(row: Review) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(row, null, 2)], { type: "application/json" }),
+  );
+  a.download = "AccoTech-" + row.ticket + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function Workspace({
+  cred,
+  language,
+  exit,
+}: {
+  cred: Cred;
+  language: React.ReactNode;
+  exit: () => void;
+}) {
+  const [data, set] = useState<Data>(),
+    [page, go] = useState(0),
+    [error, fail] = useState(""),
+    [busy, lock] = useState(false),
+    [q, search] = useState(""),
+    [selected, select] = useState(""),
+    [edit, revise] = useState<Review>(),
+    [notice, tell] = useState("");
+  const api = (path: string, b?: unknown) => request(cred, path, b);
+  async function refresh() {
+    const [base, forms, reviews, audit, roles] = await Promise.all(
+      ["profile", "forms", "reviews", "audit", "roles"].map((path) =>
+        api(path),
+      ),
+    );
+    set({
+      ...base,
+      forms,
+      reviews,
+      audit: audit.reverse(),
+      roles: roles.roles,
+    });
+  }
+  async function run(fn: () => Promise<void>) {
+    if (busy) return;
+    lock(true);
+    fail("");
+    tell("");
+    try {
+      await fn();
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      lock(false);
+    }
+  }
+  useEffect(() => {
+    run(refresh);
+  }, []);
+  const links = [
+    tr("Overview", "ઝાંખી"),
+    tr("Source ledger", "મૂળ ખાતાવહી"),
+    tr("Worksheets", "કાર્યપત્રકો"),
+    tr("Review queue", "સમીક્ષા"),
+    tr("Reports", "અહેવાલો"),
+    tr("Agents", "એજન્ટો"),
+    tr("Task runner", "કાર્યો"),
+    tr("Memory", "મેમરી"),
+    tr("Audit trail", "ઓડિટ"),
+  ];
+  const icons = [
+    LayoutDashboard,
+    BookOpen,
+    Calculator,
+    ClipboardCheck,
+    FileText,
+    Network,
+    Workflow,
+    Library,
+    History,
+  ];
+  function visit(i: number, id = "") {
+    go(i);
+    search("");
+    select(id);
+    fail("");
+    tell("");
+    revise(undefined);
+  }
+  if (!data)
+    return (
+      <div className="card">
+        {error || "Loading…"} <button onClick={exit}>Sign out</button>
+      </div>
+    );
+  const { profile: p, reviews, ledger, audit, forms, roles } = data;
+  const op = p.role === "operator",
+    reviewer = p.role === "reviewer";
+  const money = (v: string) =>
+    Number(v).toLocaleString("en-IN", {
+      style: "currency",
+      currency: p.currency,
+    });
+  const pending = reviews.filter((x) => x.state === "pending"),
+    approved = reviews.filter((x) => x.state === "approved");
+  const active = reviews.find((x) => x.ticket === selected);
+  function list(rows: Review[]) {
+    return rows.length ? (
+      rows.map((r) => (
+        <button
+          className="record"
+          key={r.ticket}
+          onClick={() => visit(r.state === "approved" ? 4 : 3, r.ticket)}
+        >
+          <span className="symbol">
+            <FileText size={18} />
+          </span>
+          <span>
+            <strong>
+              {forms.find((f) => f.kind === r.payload.sheet.kind)?.title}
+            </strong>
+            <small>
+              {r.payload.sheet.reference} · {date(r.created)}
+            </small>
+          </span>
+          <span className={"tag " + r.state}>{r.state}</span>
+          <ArrowUpRight size={16} />
+        </button>
+      ))
+    ) : (
+      <div className="empty">
+        <Inbox />
+        {tr("No records here yet", "હજુ કોઈ રેકોર્ડ નથી")}
+      </div>
+    );
+  }
+  const finder = (
+    <input
+      type="search"
+      placeholder={tr("Search records", "શોધો")}
+      value={q}
+      onChange={(e) => search(e.target.value)}
+    />
+  );
+  const match = (v: unknown) =>
+    JSON.stringify(v).toLowerCase().includes(q.toLowerCase());
+  return (
+    <div className="shell">
+      <aside>
+        {logo()}
+        <nav>
+          {links.map((v, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                key={i}
+                className={page === i ? "current" : ""}
+                onClick={() => visit(i)}
+              >
+                <Icon size={17} />
+                {v}
+                {i === 3 && pending.length > 0 && <b>{pending.length}</b>}
+              </button>
+            );
+          })}
+        </nav>
+        <button onClick={exit}>
+          <LogOut size={17} />
+          {tr("Sign out", "સાઇન આઉટ")}
+        </button>
+      </aside>
+      <main>
+        <header>
+          <Building2 size={18} />
+          <strong>{p.company}</strong>
+          <span>
+            {p.client} / {p.period} / {p.currency}
+          </span>
+          <div className="spacer" />
+          {language}
+          <button aria-label="Refresh" onClick={() => run(refresh)}>
+            <RefreshCw size={16} />
+          </button>
+          <b className="role">{p.role}</b>
+        </header>
+        <article>
+          <div className="line">
+            <h2>{links[page]}</h2>
+            <div className="spacer" />
+            {page === 0 && op && (
+              <button className="primary" onClick={() => visit(2)}>
+                <Plus size={16} />
+                {tr("New worksheet", "નવું કાર્યપત્રક")}
+              </button>
+            )}
+          </div>
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          {notice && <p role="status">{notice}</p>}
+          <fieldset disabled={busy}>
+            {page === 0 && (
+              <>
+                <div className="tiles">
+                  {[ledger.length, pending.length, approved.length].map(
+                    (n, i) => {
+                      const k = [1, 3, 4][i],
+                        Icon = icons[k];
+                      return (
+                        <button key={i} onClick={() => visit(k)}>
+                          <span>
+                            <Icon size={18} />
+                            {links[k]}
+                          </span>
+                          <strong>{n}</strong>
+                          <ArrowUpRight size={16} />
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+                <div className="split">
+                  <section className="card">
+                    <h3>{tr("Recent worksheets", "તાજેતરના કાર્યપત્રકો")}</h3>
+                    {list(reviews.slice(0, 6))}
+                  </section>
+                  <section className="card">
+                    <h3>{tr("Workspace activity", "પ્રવૃત્તિ")}</h3>
+                    {audit.slice(0, 6).map(([id, , action, , at]) => (
+                      <div className="event" key={id}>
+                        <Check size={15} />
+                        <span>
+                          {label(action)}
+                          <small>{date(at)}</small>
+                        </span>
+                      </div>
+                    ))}
+                    <button className="plain" onClick={() => visit(8)}>
+                      {links[8]} <ArrowRight size={15} />
+                    </button>
+                  </section>
+                </div>
+              </>
+            )}
+            {page === 1 && (
+              <div className="split">
+                <section className="card">
+                  {finder}
+                  {ledger.filter(match).map(([ref, amount, source]) => (
+                    <div className="record" key={ref}>
+                      <span>
+                        {ref}
+                        <small>{source}</small>
+                      </span>
+                      <strong>{money(amount)}</strong>
+                    </div>
+                  ))}
+                </section>
+                {op && (
+                  <form
+                    className="card"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const el = e.currentTarget,
+                        body = Object.fromEntries(new FormData(el));
+                      run(async () => {
+                        await api("ledger", { ...body, currency: p.currency });
+                        el.reset();
+                        await refresh();
+                        tell("Source added.");
+                      });
+                    }}
+                  >
+                    <h3>{tr("Add source row", "નવી નોંધ")}</h3>
+                    {["reference", "amount", "source"].map((k) => (
+                      <label key={k}>
+                        {label(k)}
+                        <input name={k} required />
+                      </label>
+                    ))}
+                    <button className="primary">Add immutable row</button>
+                  </form>
+                )}
+              </div>
+            )}
+            {page === 2 && (
+              <WorksheetView
+                key={edit?.ticket}
+                data={data}
+                edit={edit}
+                run={run}
+                api={api}
+                done={async (id) => {
+                  await refresh();
+                  visit(3, id);
+                }}
+              />
+            )}
+            {(page === 3 || page === 4) && (
+              <div className="split">
+                <section className="card">
+                  {finder}
+                  {list(
+                    (page === 3
+                      ? reviews.filter((r) => r.state !== "approved")
+                      : approved
+                    ).filter(match),
+                  )}
+                </section>
+                {active && (
+                  <section className="card">
+                    <h3>
+                      {active.payload.sheet.reference} · {active.state}
+                    </h3>
+                    <Info values={active.payload.sheet.inputs} />
+                    <Results r={active.payload.report} />
+                    <p>{active.note}</p>
+                    <details>
+                      <summary>Evidence &amp; decision</summary>
+                      <Info
+                        values={{
+                          ticket: active.ticket,
+                          fingerprint: active.fingerprint,
+                          expires: date(active.expires),
+                          prior: active.prior || "—",
+                          receipt: active.receipt || "—",
+                        }}
+                      />
+                    </details>
+                    {active.state === "approved" && (
+                      <button className="primary" onClick={() => save(active)}>
+                        <Download size={16} />
+                        Export JSON
+                      </button>
+                    )}
+                    {op && ["returned", "expired"].includes(active.state) && (
+                      <button
+                        onClick={() => {
+                          visit(2);
+                          revise(active);
+                        }}
+                      >
+                        Revise worksheet
+                      </button>
+                    )}
+                    {reviewer && active.state === "pending" && (
+                      <form
+                        key={active.ticket}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const note = String(
+                              new FormData(e.currentTarget).get("note"),
+                            ),
+                            approve =
+                              (e.nativeEvent as SubmitEvent).submitter?.id ===
+                              "approve";
+                          run(async () => {
+                            if (!approve && !note.trim())
+                              throw Error(
+                                "Enter a reason to return this worksheet.",
+                              );
+                            await api("decisions", {
+                              ticket: active.ticket,
+                              fingerprint: active.fingerprint,
+                              approve,
+                              note,
+                            });
+                            await refresh();
+                            visit(approve ? 4 : 3, active.ticket);
+                          });
+                        }}
+                      >
+                        <label>
+                          Review note
+                          <input name="note" maxLength={512} />
+                        </label>
+                        <div className="line">
+                          <button>Return</button>
+                          <button id="approve" className="primary">
+                            Approve local report
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </section>
+                )}
+              </div>
+            )}
+            {page === 5 && (
+              <section className="card">
+                <h3>
+                  {roles.length} {tr("role definitions", "ભૂમિકાઓ")}
+                </h3>
+                {finder}
+                {roles.filter(match).map((r) => (
+                  <div className="record" key={r.id}>
+                    <b>{r.id}</b>
+                    <span>{r.goal}</span>
+                    <small>
+                      {r.excluded
+                        ? "Excluded"
+                        : ["A01", "A01.01", "A01.07"].includes(r.id)
+                          ? "Index handler"
+                          : "Definition"}
+                    </small>
+                  </div>
+                ))}
+              </section>
+            )}
+            {(page === 6 || page === 7) && (
+              <Tools
+                key={page}
+                page={page}
+                api={api}
+                run={run}
+                op={op}
+                reviewer={reviewer}
+                ledger={ledger}
+              />
+            )}
+            {page === 8 && (
+              <section className="card">
+                {finder}
+                {audit.filter(match).map(([id, actor, action, ev, at]) => (
+                  <details key={id}>
+                    <summary>
+                      #{id} · {action} · {date(at)}
+                    </summary>
+                    <Info values={{ actor, evidence: ev }} />
+                  </details>
+                ))}
+              </section>
+            )}
+          </fieldset>
+        </article>
+      </main>
+    </div>
+  );
+}
+type Service = {
+  run: (fn: () => Promise<void>) => void;
+  api: (path: string, body?: unknown) => Promise<any>;
+};
+function WorksheetView({
+  data,
+  edit,
+  api,
+  run,
+  done,
+}: Service & {
+  data: Data;
+  edit?: Review;
+  done: (id: string) => Promise<void>;
+}) {
+  const { forms, profile, ledger } = data;
+  const [w, set] = useState<Sheet>(
+    edit?.payload.sheet || {
+      kind: forms[0].kind,
+      reference: "",
+      inputs: { ...forms[0].inputs },
+    },
+  );
+  const [result, show] = useState<Report>();
+  const f = forms.find((v) => v.kind === w.kind)!;
+  function change(v: Partial<Sheet>) {
+    set({ ...w, ...v });
+    show(undefined);
+  }
+  return (
+    <div className="split">
+      <form
+        className="card"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(async () => show(await api("preview", w)));
+        }}
+      >
+        <label>
+          {tr("Worksheet type", "પ્રકાર")}
+          <select
+            disabled={!!edit}
+            value={w.kind}
+            onChange={(e) => {
+              const item = forms.find((v) => v.kind === e.target.value)!;
+              change({ kind: item.kind, inputs: { ...item.inputs } });
+            }}
+          >
+            {forms.map((item) => (
+              <option key={item.kind} value={item.kind}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {tr("Source reference", "સંદર્ભ")}
+          <select
+            required
+            disabled={!!edit}
+            value={w.reference}
+            onChange={(e) => change({ reference: e.target.value })}
+          >
+            <option value="">Choose a ledger row</option>
+            {ledger.map(([k, n]) => (
+              <option key={k} value={k}>
+                {k} · {n} {profile.currency}
+              </option>
+            ))}
+          </select>
+        </label>
+        <small>
+          Example inputs use a {f.amount} {profile.currency} source row. Check
+          all values before review.
+        </small>
+        <div className="inputs">
+          {Object.entries(w.inputs).map(([k, v]) => (
+            <label key={k}>
+              {label(k)}
+              <input
+                required
+                value={v}
+                onChange={(e) =>
+                  change({ inputs: { ...w.inputs, [k]: e.target.value } })
+                }
+              />
+            </label>
+          ))}
+        </div>
+        <button className="primary">
+          {tr("Check worksheet", "ચકાસો")}
+          <ArrowRight size={16} />
+        </button>
+      </form>
+      <section className="card">
+        <h3>
+          {f.title} · {f.owner}
+        </h3>
+        {result ? (
+          <>
+            <Results r={result} />
+            {profile.role === "operator" && (
+              <button
+                className="primary"
+                onClick={() =>
+                  run(async () =>
+                    done(
+                      (await api("reviews", { sheet: w, prior: edit?.ticket }))
+                        .ticket,
+                    ),
+                  )
+                }
+              >
+                {tr("Request review", "સમીક્ષા માટે મોકલો")}
+              </button>
+            )}
+          </>
+        ) : (
+          <p>
+            {tr(
+              "Check the calculation against a source row to preview the result.",
+              "પરિણામ જોવા માટે મૂળ નોંધ સાથે ગણતરી ચકાસો.",
+            )}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+function Tools({
+  page,
+  api,
+  run,
+  op,
+  reviewer,
+  ledger,
+}: Service & {
+  page: number;
+  op: boolean;
+  reviewer: boolean;
+  ledger: string[][];
+}) {
+  const [out, show] = useState<unknown>(),
+    [key, choose] = useState(""),
+    [plan, prepare] = useState<unknown>(),
+    [ref, select] = useState("");
+  const act = (path: string, b?: unknown) =>
+    run(async () => show(await api(path, b)));
+  return (
+    <div className="split">
+      <section className="card">
+        {page === 6 ? (
+          <>
+            <label>
+              Run ID
+              <input
+                value={key}
+                onChange={(e) => {
+                  prepare(undefined);
+                  choose(e.target.value);
+                }}
+              />
+            </label>
+            {op && (
+              <>
+                <label>
+                  Source row
+                  <select
+                    value={ref}
+                    onChange={(e) => {
+                      prepare(undefined);
+                      select(e.target.value);
+                    }}
+                  >
+                    <option value="">Select reference</option>
+                    {ledger.map(([r]) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  disabled={!key || !ref}
+                  onClick={() =>
+                    run(async () => {
+                      const p = await api("plan/index", {
+                        run_id: key,
+                        input_refs: [ref],
+                      });
+                      prepare(p);
+                      show(p);
+                    })
+                  }
+                >
+                  Plan index
+                </button>
+                <button disabled={!plan} onClick={() => act("runs", plan)}>
+                  Submit
+                </button>
+                <button
+                  disabled={!key}
+                  onClick={() =>
+                    act("runs/" + encodeURIComponent(key) + "/resume", {})
+                  }
+                >
+                  Resume
+                </button>
+              </>
+            )}
+            <button
+              disabled={!key}
+              onClick={() => act("runs/" + encodeURIComponent(key))}
+            >
+              Status
+            </button>
+          </>
+        ) : (
+          <>
+            <label>
+              Fact key
+              <input
+                value={key}
+                onChange={(e) => {
+                  choose(e.target.value);
+                  show(undefined);
+                }}
+              />
+            </label>
+            <button
+              onClick={() => act("memory", { action: "recall", query: key })}
+            >
+              Recall
+            </button>
+            <button
+              onClick={() => act("memory", { action: "reflect", query: key })}
+            >
+              Reflect
+            </button>
+            {reviewer && (
+              <>
+                <button
+                  onClick={() => act("memory", { action: "revisions", key })}
+                >
+                  Revisions
+                </button>
+                {Array.isArray(out) &&
+                  out.map(
+                    (r) =>
+                      Array.isArray(r) && (
+                        <div key={r[0]}>
+                          <p>
+                            v{r[0]} · {r[2]} · {r[3]} · {r[4]}
+                          </p>
+                          {r[4] === "draft" && (
+                            <button
+                              onClick={() =>
+                                act("memory", {
+                                  action: "approve",
+                                  key,
+                                  revision: r[0],
+                                })
+                              }
+                            >
+                              Approve
+                            </button>
+                          )}
+                          {r[4] === "approved" && (
+                            <button
+                              onClick={() =>
+                                act("memory", {
+                                  action: "revoke",
+                                  key,
+                                  revision: r[0],
+                                  erase: false,
+                                })
+                              }
+                            >
+                              Revoke
+                            </button>
+                          )}
+                        </div>
+                      ),
+                  )}
+              </>
+            )}
+            {op && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  act("memory", {
+                    action: "propose",
+                    draft: {
+                      key,
+                      kind: "M08",
+                      ...Object.fromEntries(new FormData(e.currentTarget)),
+                      ttl_seconds: 86400,
+                    },
+                  });
+                }}
+              >
+                <label>
+                  Correction
+                  <input name="summary" required />
+                </label>
+                <label>
+                  Evidence reference
+                  <input name="source" required />
+                </label>
+                <button disabled={!key}>Propose for one day</button>
+              </form>
+            )}
+          </>
+        )}
+      </section>
+      <section className="card">
+        <h3>Result</h3>
+        <pre>
+          {out === undefined
+            ? "Awaiting request"
+            : JSON.stringify(out ?? "Saved", null, 2)}
+        </pre>
+      </section>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

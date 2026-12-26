@@ -83,6 +83,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/v1/forms", get(forms))
         .route("/v1/preview", post(preview))
         .route("/v1/bom", post(bom))
+        .route("/v1/reviews", get(reviews).post(request_review))
+        .route("/v1/decisions", post(decide))
         .with_state(db);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:7331").await?;
     tracing::info!("Listening on 127.0.0.1:7331");
@@ -222,4 +224,32 @@ async fn bom(State(db): State<Store>, h: HeaderMap, Json(b): Json<Bom>) -> Respo
     let cost = accotech_core::finance::roll_up(&b.items, &b.root)
         .map_err(|_| StatusCode::UNPROCESSABLE_ENTITY)?;
     Ok(Json(json!({"draft_unit_cost":cost.to_string()})))
+}
+use accotech_core::reviews::{Decision, Submission};
+async fn reviews(State(db): State<Store>, h: HeaderMap) -> Response {
+    Ok(Json(json!(auth(&db, &h)
+        .await?
+        .reviews()
+        .await
+        .map_err(|_| StatusCode::FORBIDDEN)?)))
+}
+async fn request_review(
+    State(db): State<Store>,
+    h: HeaderMap,
+    Json(req): Json<Submission>,
+) -> Response {
+    let ticket = auth(&db, &h)
+        .await?
+        .submit_review(req)
+        .await
+        .map_err(|_| StatusCode::CONFLICT)?;
+    Ok(Json(json!({"ticket":ticket})))
+}
+async fn decide(State(db): State<Store>, h: HeaderMap, Json(req): Json<Decision>) -> Response {
+    let receipt = auth(&db, &h)
+        .await?
+        .decide(&req)
+        .await
+        .map_err(|_| StatusCode::CONFLICT)?;
+    Ok(Json(json!({"receipt":receipt})))
 }

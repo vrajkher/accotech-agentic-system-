@@ -305,3 +305,68 @@ fn bom_controls() -> Result<()> {
     assert!(roll_up(&items, "a").is_err());
     Ok(())
 }
+#[tokio::test]
+async fn review_cycle() -> Result<()> {
+    use crate::reviews::*;
+    let (_, a, r, b) = setup().await?;
+    a.import_row("src-0", "2000", "INR", "test").await?;
+    let request = |prior| Submission {
+        sheet: sample(0),
+        prior,
+    };
+    let ticket = a.submit_review(request(None)).await?;
+    assert!(a.submit_review(request(None)).await.is_err());
+    assert!(b.reviews().await?.is_empty());
+    let mut d = Decision {
+        ticket: ticket.clone(),
+        fingerprint: "bad".into(),
+        approve: true,
+        note: "".into(),
+    };
+    assert!(r.decide(&d).await.is_err());
+    d.fingerprint = r.reviews().await?[0]["fingerprint"]
+        .as_str()
+        .unwrap()
+        .into();
+    assert!(a.decide(&d).await.is_err());
+    d.approve = false;
+    assert!(r.decide(&d).await.is_err());
+    d.note = "Recheck".into();
+    r.decide(&d).await?;
+    d.ticket = a.submit_review(request(Some(ticket))).await?;
+    d.approve = true;
+    d.note.clear();
+    assert!(r.decide(&d).await.is_err());
+    d.fingerprint = r.reviews().await?[0]["fingerprint"]
+        .as_str()
+        .unwrap()
+        .into();
+    let receipt = r.decide(&d).await?;
+    assert!(receipt.is_some());
+    assert_eq!(receipt, r.decide(&d).await?);
+    assert_eq!(
+        a.history()
+            .await?
+            .iter()
+            .filter(|e| e.2 == "review.approved")
+            .count(),
+        1
+    );
+    a.import_row("src-1", "1200", "INR", "variance").await?;
+    d.ticket = a
+        .submit_review(Submission {
+            sheet: sample(1),
+            prior: None,
+        })
+        .await?;
+    d.fingerprint = a.reviews().await?[0]["fingerprint"]
+        .as_str()
+        .unwrap()
+        .into();
+    sqlx::query("UPDATE reviews SET expires=0 WHERE state='pending'")
+        .execute(&a.db)
+        .await?;
+    assert!(r.decide(&d).await.is_err());
+    assert_eq!(a.reviews().await?[0]["state"], "expired");
+    Ok(())
+}

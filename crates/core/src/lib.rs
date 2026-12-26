@@ -181,6 +181,7 @@ pub mod adapters;
 pub mod finance;
 pub mod hindsight;
 pub mod memory;
+pub mod reviews;
 pub mod runtime;
 #[cfg(test)]
 mod tests;

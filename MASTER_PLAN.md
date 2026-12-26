@@ -1,8 +1,12 @@
 # AccoTech Agentic System — Master Development Plan
 
-**Version 1.1 · 26 December 2026 · Planning only**
+**Version 1.2 · 26 December 2026 · Planning only**
 
 > આ પ્રોજેક્ટમાં દરેક ગ્રાહકનું કામ અલગ રહેશે. મુખ્ય એજન્ટ કામ વહેંચશે, નિષ્ણાત ટીમો પુરાવા સાથે પરિણામ આપશે અને સ્વતંત્ર ચકાસણી પછી અધિકૃત વ્યક્તિ જરૂરી મંજૂરી આપશે. પ્રથમ કાર્યરત આવૃત્તિ બેંક અને ખાતાવહીનો મેળ કરીને તફાવતોનો અહેવાલ આપશે.
+
+**v1.2 · Runtime and memory decision.** DSH Super Agent supplies the work-item design and an optional repository worker. OpenClaw routes conversations. Hermes Agent executes bounded specialist tasks and drafts reusable skills. Self-hosted Hindsight is the default open-source long-term agent memory. See [runtime ownership](#31-runtime-ownership), [handoffs](#44-cross-runtime-handoffs) and [memory](#94-hindsight-memory-service).
+
+> દરેક વિનંતી માટે અલગ કાર્ય નંબર રહેશે. OpenClaw વિનંતી પહોંચાડશે અને Hermes Agent નિર્ધારિત કામ કરશે. Hindsightમાં માત્ર મંજૂર થયેલી માહિતી જ સાચવાશે. મૂળ હિસાબ અને મંજૂરીનો રેકોર્ડ અલગ રહેશે.
 
 ## 1. Product goal and scope
 
@@ -18,7 +22,7 @@ This document defines a proposed independent implementation. All features are pl
 | Part 13 – MCP | Tool gateway, local and external connectors | 8 |
 | Part 14 – Skills, memory and learning | Governed skills, memory and change review | 9 |
 
-The hierarchy follows the requested super-agent team pattern. DSH is a design reference whose specific implementation has not been identified. The role catalogue below is original project design. Proprietary SATP and Tencent internals are outside the evidence available to this project.
+The hierarchy follows the requested super-agent team pattern. The DSH reference is DeepSeek’s [dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype), a single-repository research prototype. Its work-item pattern informs A00. Production finance execution stays under the Rust harness. The role catalogue below is original project design. Proprietary SATP and Tencent internals are outside the evidence available to this project.
 
 **First milestone.** Import a synthetic bank statement and ledger, reconcile them, explain unresolved entries and export a verified bank reconciliation statement (BRS). No live posting, payment, filing or outbound message is needed to demonstrate this milestone.
 
@@ -35,10 +39,15 @@ The hierarchy follows the requested super-agent team pattern. DSH is a design re
 
 ```mermaid
 flowchart TD
-    U[Professional workspace] --> H[Master harness A00]
+    U[Professional workspace] --> H[A00 DSH-style work items]
+    C[OpenClaw channels] --> H
     H --> P[Scoped plan and task queue]
     P --> D[Department super agents]
     D --> S[Specialists and versioned skills]
+    D --> X[Hermes scoped worker]
+    X --> G
+    H --> M[A13 memory broker]
+    M --> N[Hindsight client bank]
     S --> G[Policy and MCP gateway]
     G --> R[Read and prepare tools]
     R --> V[Independent verification A09]
@@ -58,12 +67,28 @@ flowchart TD
 | UI | React, TypeScript, Tauri | Windows desktop, local dashboard and live updates |
 | Storage | SQLite initially, PostgreSQL for shared deployments | Durable tasks, transactions, approvals, audit and constraints |
 | Analytics | DuckDB | Read-only reporting on scoped snapshots |
-| Knowledge | SurrealDB behind a storage interface | Client relationships, memory and approved experience |
+| Agent memory | Self-hosted Hindsight through A13 | Scoped long-term recall and synthesis of approved experience |
+| Business relationships | SQL links initially, optional SurrealDB graph projection | Rebuildable links between authoritative business records |
+| Agent integrations | DSH Super Agent, OpenClaw, Hermes Agent | Separate work contexts, channel routing and delegated work |
 | Skills | Markdown, YAML, JSON Schema, tested handlers | Versioned knowledge, workflows and tools |
 | Models | OpenAI, DeepSeek and local provider adapters | Provider-independent structured output and usage records |
 | Connections | MCP client and server, native file/API adapters | Allowlisted tools with typed inputs and outputs |
 
 Keep the first delivery small. Use SQLite and file-based fixtures first. Add external databases behind interfaces when their contract tests pass. The accounting records remain authoritative. Memory and analytical extracts can be rebuilt.
+
+### 3.1 Runtime ownership
+
+One controller owns each run. The Rust harness persists the work item, enforces policy, selects workers and controls completion. External runtimes are replaceable adapters. They do not add roles to the 179-role catalogue or entries to the 20 business connectors.
+
+| Integration | Role bindings | Planned behavior | Hard boundary |
+|---|---|---|---|
+| R01 · DeepSeek DSH Super Agent | A00 planning, coordination and recovery, A14 development | Separate intake from execution. Bind each work item to an isolated session and workspace. Preserve progress and report back to its originating thread. Offer an optional DSH worker for authorized GitHub development issues in a dedicated checkout. | Local finance work uses the pattern without requiring DSH. The upstream prototype gets no client records, finance credentials, direct merge authority or production deployment access. |
+| R02 · OpenClaw | A10 client service and A11 operations | Bind an authorized channel, account, conversation and sender to a workspace. Normalize the message into a task and return a reviewed result to the originating conversation. | Reject ambiguous bindings. Separate agent state and workspaces across clients. Channel identity alone cannot authorize a business action. |
+| R03 · [Hermes Agent](https://github.com/NousResearch/hermes-agent) | A00-approved assignments to A01–A12, skill proposals for A14–A15 | Run a scoped specialist session with the evidence needed for a task. Return structured findings, missing facts, source references and proposed skills. | No global credentials, implicit memory writes, autonomous publication or unbounded delegation. A09 independently checks financial output. |
+
+**Implementation contract.** Place adapters in `integrations/dsh/`, `integrations/openclaw/` and `integrations/hermes/`. Each exposes a versioned bridge for supported operations, health, cancellation, status and evidence. Pin reviewed upstream versions, licenses and runtime requirements before enabling them. Use supported APIs, plugins or a supervised local process as appropriate. Do not assume a shared upstream protocol. Disable native schedules, secondary chat listeners and unrestricted tools in managed workers. If isolation cannot be enforced, disable that adapter for client work.
+
+**Local fallback.** The desktop can submit work directly to A00. Without outside runtimes or model credentials, deterministic local BRS checks still run. Do not silently reroute sensitive tasks to a remote provider.
 
 ## 4. Super-agent organization
 
@@ -380,6 +405,16 @@ When two roles overlap, keep one accountable output owner. A01 extracts document
 
 The receiving service validates identity and scope against stored permissions. The result must carry the same run and task IDs, status, source references, rule and skill versions, output references, warnings, exceptions, usage and a verification result.
 
+### 4.4 Cross-runtime handoffs
+
+1. OpenClaw accepts an allowlisted request. Resolve the workspace from the authenticated binding and deduplicate using channel, account and event ID. Store an opaque conversation reference and omit message bodies from routine logs.
+2. A00 creates or resumes a work item. Persist its run ID, parent, permitted actions, input snapshot, budget, deadline and return route. A follow-up can resume only the same authorized scope.
+3. A13 retrieves permitted memory. A00 dispatches a bounded subtask to Hermes with the section 4.3 envelope, approved context and an allowlist of tools. All further delegation consumes the same parent budget and requires a recorded child ID.
+4. Hermes submits an evidence-backed draft. Reject malformed responses, stale snapshots and unsupported claims. A09 recalculates financial totals. Any proposed skill stays private until section 9.1 review.
+5. The human reviews the exact outbound payload and destination. A10 sends through the authorized channel once, records the receipt and reconciles ambiguous outcomes. A13 separately considers approved facts for retention.
+
+**Repository work follows a separate route.** An authorized GitHub request can open an R01 work item in a clean checkout with synthetic fixtures. Return tests and a proposed diff or reviewed pull request to the origin. Keep repository sessions and memory separate from accounting work.
+
 ## 5. Part 10 · Capability register
 
 The owner coordinates contributors. Each capability needs a typed input, output schema, executable handler, error states, evidence and tests for success, invalid input and denied access. A catalogue entry or placeholder response never counts as a completed capability.
@@ -619,6 +654,32 @@ A15 records verified outcomes and failures, groups root causes and proposes a sc
 
 Track match precision, missed matches, exception rates, review time, rework, latency, provider usage and actual cost separately. Compare models on the same reviewed cases. Block releases that break previously passing financial or access-control tests.
 
+### 9.4 Hindsight memory service
+
+**Decision.** Use the MIT-licensed [Hindsight core](https://github.com/hindsightai/hindsight) as the default self-hosted agent memory service for connected deployments. Both OpenClaw and Hermes have published Hindsight integration paths. The selected design puts one Rust broker in front of the service so A13 enforces the same authorization, retention and evidence rules for every runtime. No hosted memory account is required. Use locally approved models for embeddings, extraction and synthesis. Self-hosting alone does not guarantee that a model call stays local.
+
+| Candidate | Fit for this plan | Decision |
+|---|---|---|
+| Hindsight | Bank-scoped retain, recall and reflect operations, plus published examples for both agent runtimes | Preferred for shared, reviewed agent experience |
+| [Mem0 OSS](https://github.com/mem0ai/mem0) | Self-hostable alternative for extracting and retrieving memories | Keep as a benchmark alternative if the selected service misses resource or retrieval targets |
+| [PostgreSQL + pgvector](https://github.com/pgvector/pgvector) | Direct control over SQL and similarity retrieval, with application-owned extraction and consolidation | Baseline for retrieval comparisons |
+| SQLite | Minimal local deployment, deterministic lookup and durable job state | Required offline path, no semantic recall claims |
+
+**Data placement.** Keep M01 in the current run. Keep M02 in a scoped session store with expiry. Keep M03, M07 and M10 in protected operational records. Version M04 and M05 in the knowledge and skill registries. Hindsight may index approved summaries from M03–M06, M08–M09 and M11–M12 with source references. Preserve authoritative corrections in SQL. Never retain raw bank statements, tax IDs, payroll details, credentials, complete conversations or unreviewed client messages in shared agent memory.
+
+**Broker methods are project interfaces.**
+
+| Method | Policy and result |
+|---|---|
+| Retain | Verify reviewer, purpose, source revision, client and expiry. Redact sensitive fields. Deduplicate by scope, source revision and fact ID. Persist the receipt against the approved record. |
+| Recall | Derive the bank server-side from environment, tenant, company and access domain. Enforce authorization before retrieval and validate each result again. Apply period, expiry, relevance and token limits. Return cited evidence or an empty result. |
+| Reflect | Synthesize from scoped evidence only. Treat the result as an advisory draft. Contradictions require review. Never promote a reflection into policy, a posting or an approval. |
+| Revoke or correct | Block stale facts in the broker immediately. Purge cached copies, propagate deletions or replacements to the service and check that old material cannot be recalled. Rebuild the affected bank from approved sources if necessary. |
+
+**Isolation and recovery.** Use opaque bank identifiers, separate credentials or service instances across trust boundaries and private service endpoints. A bank name alone is insufficient authorization. Keep organization-wide knowledge in a separately reviewed, de-identified bank. Disable automatic transcript capture and competing writes in OpenClaw and Hermes. Neither runtime receives a general Hindsight credential. Only the broker may call the service. If a native plugin cannot enforce these rules, use the broker tool exclusively.
+
+Record approved updates in a durable outbox. During an outage, continue local deterministic checks, show degraded recall and queue only approved updates. Recheck scope, expiry and revocation before replay. Suppress duplicates after restart. For an upgrade, rebuild from the authoritative approved record set, compare recall and roll back via the provider interface if needed.
+
 ## 10. Control centre and repository layout
 
 | Area | Planned screens | Essential interaction |
@@ -642,6 +703,7 @@ These 19 screens share a visible client, company, period and operating mode. Eve
 | `crates/accounting/`, `crates/verification/`, `crates/approval/` | Decimal calculations, independent checks and decisions |
 | `crates/mcp-gateway/`, `crates/security/`, `crates/audit/` | Tool access, identity, evidence and redaction |
 | `agents/`, `skills/`, `workflows/`, `schemas/` | Versioned definitions and contracts |
+| `integrations/`, `crates/memory/src/hindsight/` | Runtime bridges and broker adapter, contract tests and isolated fixtures |
 | `connectors/`, `providers/`, `migrations/` | Business adapters, models and database upgrades |
 | `tests/`, `examples/`, `docs/`, `.github/workflows/` | Synthetic scenarios, manuals, CI and builds |
 
@@ -660,7 +722,15 @@ Deliver incremental changes with tests, migration notes and a runnable demonstra
 | 7 · User experience | Desktop and web screens, language selection, accessibility and operator help | User completes the BRS scenario, resolves a discrepancy and exports evidence |
 | 8 · Release validation | Load, recovery, provider failures, Windows installer and backup restoration | Reproducible build, installation guide, tested restore and known-limitations report |
 
-### 11.1 Acceptance suite
+### 11.1 Runtime delivery gates
+
+- **Phase 2:** implement the DSH-style work-item lifecycle, deduplication and scoped session restoration. Exercise the optional DSH repository worker separately on a synthetic issue.
+- **Phase 3:** implement the Hindsight broker and offline fallback. Benchmark against a versioned set of approved facts, corrections and unrelated clients. Record recall at five results, stale returns, latency, peak memory, index size and model cost. Compare the same cases with the local baseline. Document a resource budget before enabling by default.
+- **Phases 4–6:** connect the OpenClaw and Hermes bridges. Run one authorized request from channel to draft, independent review, approved reply and memory update. Verify the same BRS can run with all bridges disabled.
+- **Phases 7–8:** show runtime health, pending memory approvals, degraded operation and last verified connector versions in the existing screens. Publish setup, migration, disabling and rollback procedures.
+- **Release tests:** replay the same event twice, resume after a worker crash, deny a wrong-client follow-up, reject unauthorized tool use, prevent direct worker sends and assert no duplicate side effects. Seed two clients with identical names and different ledger mappings. Require zero cross-client returns, zero revoked facts, zero unapproved writes and no duplicate retained facts after replay. Inspect local logs and model requests for sensitive data.
+
+### 11.2 Acceptance suite
 
 - **Known balance test.** Synthetic books close at 10,000. The bank statement closes at 10,950. Adding an outstanding cheque of 1,000 and subtracting an unrecorded bank fee of 50 from the book balance must yield 10,950. Show the cheque as timing and the fee as a proposed adjustment. After recording the fee in a test ledger, show the revised book balance of 9,950 and no second fee.
 - **Matching ambiguity.** Two same-value candidates with inadequate references remain open. A split payment and a grouped receipt each consume only their own amounts. Reimporting the same source creates no additional vouchers.
@@ -676,5 +746,11 @@ Deliver incremental changes with tests, migration notes and a runnable demonstra
 - [Huisuanzhang accounting software](https://www.huisuanzhang.com/gongju/software.html) and [company workflow announcement](https://www.huisuanzhang.com/news/20480.html) describe the operational reference.
 - [HKEX draft business section](https://www1.hkexnews.hk/app/sehk/2025/107166/a122389/sehk25030701315.pdf) provides historical process descriptions, human interventions and service examples. Treat draft metrics as context, not acceptance targets.
 - [Tencent ClawPro](https://cloud.tencent.com/document/product/213/129156), [WeCom](https://cloud.tencent.com/document/product/213/129174), [skills](https://cloud.tencent.com/document/product/213/140292), [memory](https://cloud.tencent.com/document/product/213/140334) and [usage](https://cloud.tencent.com/document/product/213/140294) describe vendor capabilities. Confirm supported operations and availability against the deployment account before enabling them.
+
+### Runtime and memory references
+
+- [DeepSeek DSH research prototype](https://github.com/deepseek-ai/dsh-superagent-prototype) and [Gujarati study guide](https://github.com/vrajkher/DSHSuperAgentBook). Verify the selected revision in an isolated development environment.
+- [OpenClaw multi-agent routing](https://docs.openclaw.ai/concepts/multi-agent) and [Nous Research Hermes Agent](https://github.com/NousResearch/hermes-agent).
+- [Hindsight source and setup](https://github.com/hindsightai/hindsight), [MIT license](https://github.com/hindsightai/hindsight/blob/main/LICENSE), [OpenClaw integration](https://hindsight.vectorize.io/blog/2026/03/06/adding-memory-to-openclaw-with-hindsight) and [Hermes integration](https://hindsight.vectorize.io/blog/2026/08/18/hermes-bot-mode-memory).
 
 Open decisions for live deployment include the first jurisdiction and tax packs, actual ERP version, permitted model providers, data retention requirements, staff authorization matrix and vendor access. These do not block local development with synthetic records.

@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             {
                 "name": "demo.csv",
                 "mimeType": "text/csv",
-                "buffer": b"invoice,issuer,date,total,currency\nA-1,Example,2026-03-15,1180,INR\n",
+                "buffer": b"invoice,issuer,date,total,currency,net,tax\nA-1,Example,2026-03-15,1180,INR,1000,180\n",
             }
         )
         page.get_by_text("1180.00", exact=False).wait_for(timeout=30000)
@@ -95,6 +95,32 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         with page.expect_download() as graph:
             click("Export graph")
         assert b"urn:accotech:v1:Invoice" in graph.value.path().read_bytes()
+        click("Sign out")
+        login(op)
+        click("Journals")
+        page.get_by_role("button", name="A-1").click()
+        page.get_by_label("GST treatment").select_option("intra")
+        page.get_by_label("Combined rate").select_option("18")
+        click("Check journal")
+        page.get_by_text("Input CGST").wait_for()
+        click("Request journal review")
+        page.get_by_role("heading", name="Pending").wait_for()
+        click("Sign out")
+        login(reviewer)
+        click("Journals")
+        page.get_by_role("button", name="A-1").click()
+        click("Approve journal")
+        with page.expect_download() as result:
+            click("Export journal")
+        journal = json.loads(result.value.path().read_text())
+        assert (
+            journal["state"] == "approved" and journal["reviewer"] != journal["author"]
+        )
+        assert journal["payload"]["lines"][-1] == {
+            "ledger": "Accounts payable",
+            "side": "credit",
+            "amount": "1180.00",
+        }
         click("Overview")
         page.set_viewport_size({"width": 390, "height": 844})
         click("ગુજરાતી")

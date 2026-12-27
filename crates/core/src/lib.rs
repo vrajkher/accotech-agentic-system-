@@ -6,6 +6,7 @@ use sqlx::{sqlite::SqliteConnectOptions, Row, Sqlite, SqlitePool, Transaction};
 use uuid::Uuid;
 pub mod accounting;
 pub mod gateway;
+pub mod journals;
 pub fn digest(value: &str) -> String {
     format!("{:x}", Sha256::digest(value.as_bytes()))
 }

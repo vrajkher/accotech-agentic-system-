@@ -10,7 +10,7 @@ use tokio::{
 };
 static WORKERS: Semaphore = Semaphore::const_new(2);
 pub const LIMIT: usize = 8_000_000;
-fn checksum(bytes: &[u8]) -> String {
+pub(super) fn checksum(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
@@ -64,7 +64,7 @@ async fn extract(bytes: &[u8], kind: &str, scope: &str, p: &Profile) -> Result<V
     Ok(serde_json::from_slice(&out.stdout)?)
 }
 
-fn fingerprint(scope: &str, id: &str, extraction: &str, graph: &str) -> String {
+pub(super) fn fingerprint(scope: &str, id: &str, extraction: &str, graph: &str) -> String {
     digest(&format!(
         "{scope}/{id}/{}/{}",
         digest(extraction),

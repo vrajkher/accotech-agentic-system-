@@ -1,5 +1,7 @@
 # AccoTech Agentic System
 
+See [Sprint 4](docs/sprint4.md) for purchase and sales journals, GST checks and the example CSV.
+
 See [Sprint 3](docs/sprint3.md) for document imports, OCR setup and graph review.
 
 See [Sprint 2](docs/sprint2.md) for optional OpenClaw, Hermes and Hindsight setup.

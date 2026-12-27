@@ -160,12 +160,12 @@ class DocumentTests(unittest.TestCase):
             other = provision("two")[0]
             proc = subprocess.Popen(["target/debug/accotech", "serve"], env=env)
 
-            def call(c, path="", body=None, raw=False):
+            def call(c, path="", body=None, raw=False, endpoint="documents"):
                 scope, _, secret = c
                 if isinstance(body, dict):
                     body = json.dumps(body).encode()
                 req = Request(
-                    "http://127.0.0.1:7331/v1/documents" + path,
+                    "http://127.0.0.1:7331/v1/" + endpoint + path,
                     body,
                     headers={
                         "X-Scope": scope,
@@ -203,7 +203,67 @@ class DocumentTests(unittest.TestCase):
                     call(op, path, verdict)
                 with self.assertRaises(HTTPError):
                     call(review, path, dict(verdict, fingerprint="wrong"))
+
+                def journal(c, suffix="", body=None):
+                    return call(c, suffix, body, endpoint="journals")
+
+                coding = {
+                    "document": path[1:],
+                    "item": 0,
+                    "category": "goods",
+                    "rate": 18,
+                    "treatment": "intra",
+                }
+                with self.assertRaises(HTTPError):
+                    journal(op, "", coding)
                 call(review, path, verdict)
+                self.assertEqual(journal(op)["invoices"][0]["values"]["invoice"], "A-1")
+                for actor, changed in [
+                    (other, {}),
+                    (reader, {}),
+                    (review, {}),
+                    (op, {"rate": 5}),
+                    (op, {"item": 1}),
+                    (op, {"total": 100}),
+                    (op, {"category": "misc"}),
+                ]:
+                    with self.assertRaises(HTTPError):
+                        journal(actor, "", {**coding, **changed})
+                draft = journal(op, "/preview", coding)
+                self.assertEqual(
+                    [line["amount"] for line in draft["lines"]],
+                    ["1000.00", "90.00", "90.00", "1180.00"],
+                )
+                self.assertEqual(draft["lines"][-1]["side"], "credit")
+                first = "/" + journal(op, "", coding)["id"]
+                with self.assertRaises(HTTPError):
+                    journal(op, "", coding)
+                self.assertEqual(journal(other)["entries"], [])
+                self.assertEqual(journal(reader)["invoices"], [])
+                decision = {
+                    "fingerprint": journal(review)["entries"][0]["fingerprint"],
+                    "approve": False,
+                    "note": "",
+                }
+                with self.assertRaises(HTTPError):
+                    journal(review, first, decision)
+                journal(review, first, {**decision, "note": "Services, not goods"})
+                second = "/" + journal(op, "", {**coding, "category": "services"})["id"]
+                decision["approve"] = True
+                with self.assertRaises(HTTPError):
+                    journal(review, second, decision)
+                decision["fingerprint"] = journal(review)["entries"][0]["fingerprint"]
+                with self.assertRaises(HTTPError):
+                    journal(op, second, decision)
+                journal(review, second, decision)
+                with self.assertRaises(HTTPError):
+                    journal(review, second, decision)
+                with self.assertRaises(HTTPError):
+                    journal(op, "", coding)
+                self.assertEqual(
+                    [x["state"] for x in journal(reader)["entries"]],
+                    ["approved", "rejected"],
+                )
                 graph = Graph().parse(
                     data=call(reader, path + "/graph", raw=True), format="nt"
                 )
@@ -233,6 +293,30 @@ class DocumentTests(unittest.TestCase):
                 with self.assertRaises(HTTPError):
                     call(op, "?name=bad.pdf", b"not a pdf")
                 self.assertEqual(len(call(op)), 2)
+                sales = b"invoice,issuer,buyer,date,net,tax,total,currency,gst rate\nS-1,one,Example,2026-03-22,300,15,315,INR,5%\nS-2,one,Other,2026-03-23,300,0,300,INR,0\n"
+                sale = call(op, "?name=sale.csv", sales)["id"]
+                call(
+                    review,
+                    "/" + sale,
+                    {**verdict, "fingerprint": call(review, "/" + sale)["fingerprint"]},
+                )
+                sale_code = {
+                    **coding,
+                    "document": sale,
+                    "rate": 5,
+                    "treatment": "inter",
+                }
+                result = journal(op, "/preview", sale_code)
+                self.assertEqual(result["party"], "Example")
+                self.assertEqual(
+                    result["lines"][1],
+                    {"side": "credit", "ledger": "Output IGST", "amount": "15.00"},
+                )
+                self.assertEqual(result["lines"][2]["side"], "debit")
+                exempt = {**sale_code, "item": 1, "rate": 0, "treatment": "none"}
+                self.assertEqual(len(journal(op, "/preview", exempt)["lines"]), 2)
+                journal(op, "", sale_code)
+                journal(op, "", exempt)
             finally:
                 proc.terminate()
                 proc.wait(5)

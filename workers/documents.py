@@ -29,6 +29,8 @@ ROOT = (
 A = Namespace("urn:accotech:v1:")
 Image.MAX_IMAGE_PIXELS = 16000000
 LABELS = {
+    "buyer": ["buyer", "customer", "bill to", "ખરીદનાર", "ગ્રાહક"],
+    "rate": ["gst rate", "gst rate %", "tax rate", "જીએસટી દર"],
     "invoice": [
         "invoice",
         "invoice number",
@@ -370,7 +372,7 @@ def process(data, kind, scope, period, currency):
                 if node == record["id"] or node.startswith(record["id"] + ":"):
                     record["issues"].append("SHACL: " + name)
     return {
-        "version": "A01-1",
+        "version": "A01-2",
         "records": records,
         "conforms": bool(ok),
         "triples": len(graph),

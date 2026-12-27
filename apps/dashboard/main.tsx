@@ -24,6 +24,7 @@ import {
   Check,
   Inbox,
   Files,
+  NotebookPen,
 } from "lucide-react";
 import "./style.css";
 type Cred = [string, string, string];
@@ -73,6 +74,7 @@ type ChannelReply = {
   };
 };
 type Data = {
+  journals: JournalData;
   documents: DocumentRow[];
   channel: { replies: ChannelReply[]; hermes: boolean; hindsight: boolean };
   profile: {
@@ -159,6 +161,18 @@ async function request(c: Cred, path: string, body?: unknown) {
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
+  if (!response.ok && path === "journals/preview")
+    throw Error(
+      response.status === 422
+        ? tr(
+            "GST does not match. Check the rate, treatment and rounded component amounts.",
+            "જીએસટીનો દર અને રકમ તપાસો.",
+          )
+        : tr(
+            "Check the company, buyer, category, net, tax and invoice total.",
+            "કંપની, ખરીદનાર, વર્ગ અને રકમ તપાસો.",
+          ),
+    );
   if (!response.ok)
     throw Error(
       (
@@ -340,12 +354,12 @@ function Results({ r }: { r: Report }) {
     </>
   );
 }
-function save(row: Review) {
+function save(row: Review | JournalEntry) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify(row, null, 2)], { type: "application/json" }),
   );
-  a.download = "AccoTech-" + row.ticket + ".json";
+  a.download = "AccoTech-" + ("ticket" in row ? row.ticket : row.id) + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -368,7 +382,7 @@ function Workspace({
     [notice, tell] = useState("");
   const api = (path: string, b?: unknown) => request(cred, path, b);
   async function refresh() {
-    const [base, forms, reviews, audit, roles, channel, documents] =
+    const [base, forms, reviews, audit, roles, channel, documents, journals] =
       await Promise.all(
         [
           "profile",
@@ -378,6 +392,7 @@ function Workspace({
           "roles",
           "channel-reviews",
           "documents",
+          "journals",
         ].map((path) => api(path)),
       );
     set({
@@ -388,6 +403,7 @@ function Workspace({
       roles: roles.roles,
       channel,
       documents,
+      journals,
     });
   }
   async function run(fn: () => Promise<void>) {
@@ -418,6 +434,7 @@ function Workspace({
     tr("Audit trail", "ઓડિટ"),
     tr("Channel replies", "ચેનલ જવાબો"),
     tr("Documents", "દસ્તાવેજો"),
+    tr("Journals", "રોજમેળ"),
   ];
   const icons = [
     LayoutDashboard,
@@ -431,6 +448,7 @@ function Workspace({
     History,
     Inbox,
     Files,
+    NotebookPen,
   ];
   function visit(i: number, id = "") {
     go(i);
@@ -775,9 +793,19 @@ function Workspace({
                 ledger={ledger}
               />
             )}
+            {page === 11 && (
+              <Journals
+                data={data.journals}
+                profile={p}
+                api={api}
+                run={run}
+                refresh={refresh}
+              />
+            )}
             {page === 10 && (
               <Documents
                 rows={data.documents}
+                company={p.company}
                 cred={cred}
                 api={api}
                 run={run}
@@ -1501,7 +1529,22 @@ type EvidenceFile = Pick<DocumentRow, "id" | "filename" | "state"> & {
   note: string | null;
   data: { records: Extraction[]; conforms: boolean; triples: number };
 };
+function journalIssue(v: Fields, company: string) {
+  const sale = v.issuer?.toLowerCase() === company.toLowerCase();
+  if (!v.net || !v.tax || (sale && !v.buyer))
+    return tr(
+      "Journals require net and tax, plus buyer for sales.",
+      "બિલમાં કર પહેલાંની રકમ, કર અને વેચાણ માટે ખરીદનાર જરૂરી છે.",
+    );
+  if (v.buyer && (v.buyer.toLowerCase() === company.toLowerCase()) === sale)
+    return tr(
+      "Check the issuer and buyer against the workspace company.",
+      "વિક્રેતા, ખરીદનાર અને કંપની તપાસો.",
+    );
+  return "";
+}
 function Documents({
+  company,
   rows,
   cred,
   api,
@@ -1509,6 +1552,7 @@ function Documents({
   refresh,
   tell,
 }: Service & {
+  company: string;
   rows: DocumentRow[];
   cred: Cred;
   refresh: () => Promise<void>;
@@ -1671,6 +1715,17 @@ function Documents({
                       : tr("Unclassified", "અજ્ઞાત")}{" "}
                   {r.confidence !== null && " · OCR " + r.confidence + "/100"}
                 </h3>
+                {r.kind === "invoice" &&
+                  current.state === "pending" &&
+                  journalIssue(r.values, company) && (
+                    <p role="alert">
+                      {journalIssue(r.values, company)}{" "}
+                      {tr(
+                        "For journal use, return this file for correction before approval.",
+                        "નોંધ માટે મંજૂરી પહેલાં ફાઇલ સુધારવા પરત કરો.",
+                      )}
+                    </p>
+                  )}
                 {r.issues.map((v, j) => (
                   <p role="alert" key={j}>
                     {v}
@@ -1730,6 +1785,333 @@ function Documents({
                   </div>
                 </>
               )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+type InvoiceSource = {
+  document: string;
+  item: number;
+  filename: string;
+  values: Fields;
+};
+type JournalPayload = {
+  coding: {
+    document: string;
+    item: number;
+    category: string;
+    treatment: string;
+    rate: number;
+  };
+  direction: string;
+  party: string;
+  number: string;
+  date: string;
+  net: string;
+  tax: string;
+  total: string;
+  source: string;
+  evidence: Record<string, { raw: string; location: string }>;
+  lines: { ledger: string; side: string; amount: string }[];
+};
+type JournalEntry = {
+  id: string;
+  fingerprint: string;
+  state: string;
+  payload: JournalPayload;
+  note: string | null;
+  reviewer: string | null;
+  decided: number | null;
+};
+type JournalData = { invoices: InvoiceSource[]; entries: JournalEntry[] };
+function Journals({
+  data,
+  profile,
+  api,
+  run,
+  refresh,
+}: Service & {
+  data: JournalData;
+  profile: Data["profile"];
+  refresh: () => Promise<void>;
+}) {
+  const [selection, select] = useState(""),
+    [preview, setPreview] = useState<JournalPayload>(),
+    [note, setNote] = useState("");
+  const [category, classify] = useState("goods"),
+    [treatment, treat] = useState(""),
+    [rate, setRate] = useState("");
+  const key = (r: InvoiceSource) => r.document + "/" + r.item;
+  const invoice = data.invoices.find((r) => key(r) === selection);
+  const entry = data.entries.find((e) => e.id === selection);
+  const draft = entry?.payload || (invoice && preview);
+  const sale =
+    invoice?.values.issuer.toLowerCase() === profile.company.toLowerCase();
+  function choose(id: string) {
+    select(id);
+    setNote("");
+    setPreview(undefined);
+    classify("goods");
+    treat("");
+    setRate("");
+  }
+  function decision(row: JournalEntry, approve: boolean) {
+    run(async () => {
+      await api("journals/" + row.id, {
+        approve,
+        note,
+        fingerprint: row.fingerprint,
+      });
+      await refresh();
+      setNote("");
+    });
+  }
+  return (
+    <div className="split">
+      <section className="card">
+        <h3>
+          {tr("Unassigned invoices", "બાકી બિલો")} · {data.invoices.length}
+        </h3>
+        {data.invoices.length === 0 && (
+          <p>
+            {tr(
+              "Approve an INR invoice in Documents to begin.",
+              "શરૂ કરવા દસ્તાવેજોમાં INR બિલ મંજૂર કરો.",
+            )}
+          </p>
+        )}
+        {data.invoices.map((r) => (
+          <button
+            className="record"
+            key={key(r)}
+            onClick={() => choose(key(r))}
+          >
+            <FileText size={18} />
+            <span>
+              {r.values.invoice} · {r.values.issuer}
+              <small>
+                {r.filename} · #{r.item + 1}
+              </small>
+            </span>
+            <b>₹{r.values.total}</b>
+          </button>
+        ))}
+        <h3>
+          {tr("Journal register", "રોજમેળ નોંધો")} · {data.entries.length}
+        </h3>
+        {data.entries.map((r) => (
+          <button className="record" key={r.id} onClick={() => choose(r.id)}>
+            <NotebookPen size={18} />
+            <span>
+              {r.payload.number} · {r.payload.party}
+              <small>
+                {r.payload.date} · ₹{r.payload.total}
+              </small>
+            </span>
+            <span className={"tag " + r.state}>{label(r.state)}</span>
+          </button>
+        ))}
+      </section>
+      <section className="card" style={{ overflowWrap: "anywhere" }}>
+        {!invoice && !entry && (
+          <p>
+            {tr(
+              "Select an invoice or journal. Approval saves a local draft only.",
+              "બિલ અથવા નોંધ પસંદ કરો. મંજૂરીથી ફક્ત સ્થાનિક ડ્રાફ્ટ સચવાશે.",
+            )}
+          </p>
+        )}
+        {invoice && (
+          <>
+            <h3>
+              {sale
+                ? tr("Credit sale", "ઉધાર વેચાણ")
+                : tr("Credit purchase", "ઉધાર ખરીદી")}{" "}
+              · {invoice.values.invoice}
+            </h3>
+            <Info values={invoice.values} />
+            {profile.role === "operator" &&
+              (journalIssue(invoice.values, profile.company) ? (
+                <p role="alert">
+                  {journalIssue(invoice.values, profile.company)}
+                </p>
+              ) : (
+                <>
+                  <label>
+                    {tr("Ledger category", "ખાતાનો વર્ગ")}
+                    <select
+                      value={category}
+                      onChange={(e) => {
+                        classify(e.target.value);
+                        setPreview(undefined);
+                      }}
+                    >
+                      <option value="goods">{tr("Goods", "માલ")}</option>
+                      <option value="services">{tr("Services", "સેવા")}</option>
+                      {!sale && (
+                        <option value="equipment">
+                          {tr("Equipment", "સાધનો")}
+                        </option>
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    {tr("GST treatment", "જીએસટી પ્રકાર")}
+                    <select
+                      value={treatment}
+                      onChange={(e) => {
+                        treat(e.target.value);
+                        setRate(e.target.value === "none" ? "0" : "");
+                        setPreview(undefined);
+                      }}
+                    >
+                      <option value="">—</option>
+                      <option value="intra">CGST + SGST</option>
+                      <option value="inter">IGST</option>
+                      <option value="none">{tr("No GST", "કર મુક્ત")}</option>
+                    </select>
+                  </label>
+                  {treatment && treatment !== "none" && (
+                    <label>
+                      {tr("Combined rate", "કુલ દર")}
+                      <select
+                        value={rate}
+                        onChange={(e) => {
+                          setRate(e.target.value);
+                          setPreview(undefined);
+                        }}
+                      >
+                        <option value="">—</option>
+                        {[3, 5, 12, 18, 28, 40].map((n) => (
+                          <option key={n} value={n}>
+                            {n}%
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <button
+                    disabled={!rate}
+                    onClick={() =>
+                      run(async () =>
+                        setPreview(
+                          await api("journals/preview", {
+                            document: invoice.document,
+                            item: invoice.item,
+                            category,
+                            treatment,
+                            rate: Number(rate),
+                          }),
+                        ),
+                      )
+                    }
+                  >
+                    {tr("Check journal", "નોંધ તપાસો")}
+                  </button>
+                </>
+              ))}
+          </>
+        )}
+        {draft && (
+          <>
+            <h3>
+              {label(draft.direction)} · {draft.number} · {draft.party}
+            </h3>
+            <small>
+              {draft.date} · {draft.coding.category} · GST {draft.coding.rate}%
+              · {draft.coding.treatment}
+            </small>
+            <dl>
+              {draft.lines.map((line) => (
+                <div key={line.ledger}>
+                  <dt>{line.ledger}</dt>
+                  <dd>
+                    {line.side === "debit"
+                      ? tr("Debit", "ઉધાર")
+                      : tr("Credit", "જમા")}{" "}
+                    ₹{line.amount}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <b>
+              {tr("Debit = Credit", "ઉધાર = જમા")} · ₹{draft.total}
+            </b>
+            <details>
+              <summary>{tr("Invoice evidence", "બિલના પુરાવા")}</summary>
+              <small>{draft.source}</small>
+              <Info
+                values={Object.fromEntries(
+                  Object.entries(draft.evidence).map(([k, v]) => [
+                    k,
+                    v.raw + " · " + v.location,
+                  ]),
+                )}
+              />
+            </details>
+            {invoice && (
+              <button
+                className="primary"
+                onClick={() =>
+                  run(async () => {
+                    const result = await api("journals", draft.coding);
+                    await refresh();
+                    choose(result.id);
+                  })
+                }
+              >
+                {tr("Request journal review", "સમીક્ષા માટે મોકલો")}
+              </button>
+            )}
+          </>
+        )}
+        {entry && (
+          <>
+            <h3>{label(entry.state)}</h3>
+            {entry.decided && (
+              <small>
+                {date(entry.decided)} · {entry.reviewer} · {entry.note}
+              </small>
+            )}
+            {entry.state === "approved" && (
+              <button onClick={() => save(entry)}>
+                {tr("Export journal", "નોંધ ડાઉનલોડ કરો")}
+              </button>
+            )}
+            {entry.state === "pending" && profile.role === "reviewer" && (
+              <>
+                <p>
+                  {tr(
+                    "Confirm the counterparty, GST treatment, input credit eligibility and accounts. No posting occurs.",
+                    "પક્ષકાર, કર, ઇનપુટ ક્રેડિટ અને ખાતાં તપાસો. પોસ્ટિંગ થતું નથી.",
+                  )}
+                </p>
+                <label>
+                  {tr("Review note", "સમીક્ષા નોંધ")}
+                  <input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </label>
+                <div className="actions">
+                  <button
+                    disabled={!note.trim()}
+                    onClick={() => decision(entry, false)}
+                  >
+                    {tr("Return journal", "પરત કરો")}
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() => decision(entry, true)}
+                  >
+                    {tr("Approve journal", "નોંધ મંજૂર કરો")}
+                  </button>
+                </div>
+              </>
+            )}
           </>
         )}
       </section>

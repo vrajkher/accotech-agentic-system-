@@ -179,7 +179,9 @@ impl Context {
 }
 pub mod adapters;
 mod analysis;
+pub mod channel;
 pub mod finance;
+pub mod hermes;
 pub mod hindsight;
 pub mod memory;
 pub mod planner;

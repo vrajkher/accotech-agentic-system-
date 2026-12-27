@@ -11,8 +11,8 @@ milestone and matching functionality remain excluded.
 | 3 | Versioned corrections, skill packages, local memory, synthetic Hindsight transport tests, graph prototype | Live recall and resource benchmarks, complete scoped ontology |
 | 4 | Excluded | None in this build |
 | 5 | [15 worksheets and BOM calculations](phase5.md) | Remaining capabilities in schemas/coverage.json, jurisdiction packs, 18 costing methods and 36-step official close |
-| 6 | Two-identity local review, correction history, exact approval and receipt | Staff routing, communications and live action confirmation |
-| 7 | Nine web sections with English and Gujarati navigation, mobile layout and approved JSON reports | Complete translation, additional control and cost views, native Tauri shell |
+| 6 | Reviewed channel handoff, two-identity local review, correction history, exact approval and receipt | Staff routing, communications and live action confirmation |
+| 7 | Ten web sections with English and Gujarati navigation, mobile layout and approved JSON reports | Complete translation, additional control and cost views, native Tauri shell |
 | 8 | CI, 250-client test, stop/copy/restore, browser walkthrough and Windows packaging job | Production connector, failure and release qualification, signing |
 
 ## Walkthrough

@@ -11,7 +11,7 @@ scenario. An excluded feature cannot count as a passed test.
 
 | Area | Available | Limits |
 |---|---|---|
-| 1. Storage | Three SQLx migrations, scoped profiles, append-only audit, fixed decimal ledger references and trusted-root file reader | No postings or live data. A local database administrator is trusted. |
+| 1. Storage | Versioned SQLx migrations, scoped profiles, append-only audit, fixed decimal ledger references and trusted-root file reader | No postings or live data. A local database administrator is trusted. |
 | 2. Orchestration | 301 definitions including 29 leads, typed A00 planning, parent and dependency checks, queue, leases, cancellation and evidence | Only source reference inspection is executable. No model or worker credentials are needed. |
 | 3. Learning | M01–M12 policies, reviewed revisions, local recall, opt-in Hindsight transport, package verification and graph projection | External service benchmarks, live model tests and production hardening remain open. |
 
@@ -82,7 +82,7 @@ index handler can execute. Packages never supply executable code.
 
 ### Optional Hindsight
 
-HTTP memory reads use SQLite. The Rust broker accepts an optional Hindsight
+HTTP memory reads default to SQLite. Sprint 2 adds opt-in broker recall. The Rust broker accepts an optional Hindsight
 client for ranked document IDs and filters all results against local approvals.
 The local adapter targets /v1/default/banks on a dedicated loopback service.
 Provision the matching opaque scope bank with local models first. To send one

@@ -1,0 +1,34 @@
+name: accotech-memory
+services:
+  ollama:
+    image: ollama/ollama@sha256:e9bc8a42cd42adeb2b53c7d8d0da89044b8f70e4a77980a6cf8093d0f61a96d0
+    platform: linux/amd64
+    volumes:
+      - models:/root/.ollama
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+  hindsight:
+    image: images.hindsight.ai/hindsight@sha256:ab6613a96956bc6af104a80a1ae15c6dbaa1ec32619aa194d9b3270a908798ee
+    platform: linux/amd64
+    depends_on: [ollama]
+    volumes:
+      - memory:/home/hindsight/.pg0
+    environment:
+      HINDSIGHT_API_LLM_PROVIDER: ollama
+      HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_MODEL:?Choose an approved local Ollama model}
+      HINDSIGHT_API_LLM_BASE_URL: http://ollama:11434/v1
+      HINDSIGHT_API_MCP_ENABLED: "false"
+  gateway:
+    image: nginx@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90
+    platform: linux/amd64
+    depends_on: [hindsight]
+    ports:
+      - "127.0.0.1:${HINDSIGHT_PORT:-8888}:8080"
+    environment:
+      HINDSIGHT_TOKEN: ${HINDSIGHT_TOKEN:?Set a random hexadecimal gateway secret}
+      NGINX_ENVSUBST_FILTER: "^HINDSIGHT_TOKEN$"
+    volumes:
+      - ./gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+volumes:
+  memory:
+  models:

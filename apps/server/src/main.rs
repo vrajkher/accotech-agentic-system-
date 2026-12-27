@@ -44,6 +44,24 @@ async fn main() -> anyhow::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let db =
         Store::open(&std::env::var("ACCOTECH_DB").unwrap_or_else(|_| "accotech.db".into())).await?;
+    if let [cmd, value] = args.as_slice() {
+        let ctx = db
+            .authenticate(
+                &std::env::var("ACCOTECH_SCOPE")?,
+                &std::env::var("ACCOTECH_TOKEN")?,
+            )
+            .await?;
+        match cmd.as_str() {
+            "bind-channel" => println!(
+                "{}",
+                ctx.bind_channel(serde_json::from_slice(&std::fs::read(value)?)?)
+                    .await?
+            ),
+            "unbind-channel" => ctx.unbind_channel(value).await?,
+            _ => anyhow::bail!("use bind-channel FILE or unbind-channel ID"),
+        }
+        return Ok(());
+    }
     if args == ["sync-one"] {
         let ctx = db
             .authenticate(
@@ -51,6 +69,10 @@ async fn main() -> anyhow::Result<()> {
                 &std::env::var("ACCOTECH_TOKEN")?,
             )
             .await?;
+        anyhow::ensure!(
+            ctx.profile().await?.client == "synthetic",
+            "synthetic scope required"
+        );
         let remote = accotech_core::hindsight::LocalHindsight::new(
             std::env::var("HINDSIGHT_PORT")?.parse()?,
             std::env::var("HINDSIGHT_TOKEN")?,
@@ -79,7 +101,21 @@ async fn main() -> anyhow::Result<()> {
             tokio::time::sleep(std::time::Duration::from_secs(15)).await;
         }
     });
+    let channel = db.clone();
+    tokio::spawn(async move {
+        loop {
+            if channel.dispatch_channel().await.is_err() {
+                tracing::warn!("Channel work blocked");
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        }
+    });
     let app = Router::new()
+        .route("/v1/openclaw", post(inbound))
+        .route(
+            "/v1/channel-reviews",
+            get(channel_list).post(channel_review),
+        )
         .route("/health", get(|| async { "ok" }))
         .route("/v1/roles", get(roles))
         .route("/v1/plan/index", post(plan))
@@ -200,7 +236,7 @@ async fn operate(ctx: Context, req: MemoryRequest) -> anyhow::Result<Value> {
             erase,
         } => json!(ctx.revoke(&key, revision, erase).await?),
         Revisions { key } => json!(ctx.revisions(&key).await?),
-        Recall { query } => json!(ctx.recall(&query, None).await?),
+        Recall { query } => json!(ctx.broker_recall(&query).await?.0),
         Reflect { query } => json!(ctx.reflect(&query).await?),
         Expire => json!(ctx.expire().await?),
     })
@@ -297,4 +333,39 @@ async fn model_usage(State(db): State<Store>, h: HeaderMap) -> Response {
 async fn providers(State(db): State<Store>, h: HeaderMap) -> Response {
     auth(&db, &h).await?;
     Ok(Json(accotech_core::planner::providers()))
+}
+
+async fn inbound(
+    State(db): State<Store>,
+    headers: HeaderMap,
+    Json(e): Json<accotech_core::channel::Event>,
+) -> Response {
+    let token = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or(StatusCode::UNAUTHORIZED)?;
+    Ok(Json(
+        db.channel(token, e)
+            .await
+            .map_err(|_| StatusCode::FORBIDDEN)?,
+    ))
+}
+async fn channel_list(State(db): State<Store>, headers: HeaderMap) -> Response {
+    let ctx = auth(&db, &headers).await?;
+    Ok(Json(
+        json!({"replies":ctx.inbox().await.map_err(|_|StatusCode::FORBIDDEN)?,"hermes":accotech_core::hermes::enabled(),"hindsight":std::env::var("ACCOTECH_HINDSIGHT").as_deref()==Ok("local")}),
+    ))
+}
+async fn channel_review(
+    State(db): State<Store>,
+    headers: HeaderMap,
+    Json(v): Json<accotech_core::channel::Verdict>,
+) -> Response {
+    auth(&db, &headers)
+        .await?
+        .channel_decision(v)
+        .await
+        .map_err(|_| StatusCode::CONFLICT)?;
+    Ok(Json(json!({"saved":true})))
 }

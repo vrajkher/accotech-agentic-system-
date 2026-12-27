@@ -304,3 +304,189 @@ class TestSystem(unittest.TestCase):
                 self.start()
                 server.shutdown()
                 thread.join()
+
+    def test_channel(self):
+        # This period has separate identities. Provision another isolated test workspace.
+        actor, reviewer, _ = json.loads(
+            subprocess.check_output(
+                [BIN, "provision", "synthetic", "channel", "2026-03", "INR"],
+                env=self.env,
+            )
+        )
+        api(
+            actor,
+            "ledger",
+            dict(
+                reference="B-001", amount="120.00", source="private-row", currency="INR"
+            ),
+        )
+        settings = dict(self.env, ACCOTECH_SCOPE=actor[0], ACCOTECH_TOKEN=actor[2])
+        route_file = "integrations/openclaw/route.example.json"
+        binding = json.loads(
+            subprocess.check_output([BIN, "bind-channel", route_file], env=settings)
+        )
+        route = json.loads(Path(route_file).read_text())["route"]
+        token = binding["token"]
+
+        def plugin(*args):
+            return json.loads(
+                subprocess.check_output(
+                    ["node", "tests/channel.mjs", *args],
+                    env=dict(os.environ, ACCOTECH_CHANNEL_TOKEN=token),
+                )
+            )
+
+        def status():
+            for _ in range(120):
+                rows = api(reviewer, "channel-reviews")["replies"]
+                if rows and rows[0]["state"] not in ("preparing", "queued"):
+                    return rows[0]
+                time.sleep(0.05)
+            self.fail("handoff timed out")
+
+        calls = []
+
+        class Stub(BaseHTTPRequestHandler):
+            unsafe = False
+
+            def reply(self, data):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(json.dumps(data).encode())
+
+            def do_GET(self):
+                assert self.path == "/v1/toolsets"
+                self.reply(
+                    {"platform": "api_server", "data": [{"enabled": Stub.unsafe}]}
+                )
+
+            def do_POST(self):
+                data = json.loads(self.rfile.read(int(self.headers["content-length"])))
+                calls.append(data)
+                if self.path.endswith("/recall"):
+                    self.reply({"results": [{"document_id": "other-tenant"}]})
+                    return
+                assert self.path == "/v1/chat/completions"
+                assert self.headers["Authorization"] == "Bearer fixture"
+                task = json.loads(data["messages"][1]["content"])
+                draft = dict(
+                    run=task["run"],
+                    source_digest=task["source_digest"],
+                    focus="review_totals",
+                )
+                self.reply(
+                    {
+                        "choices": [
+                            {
+                                "finish_reason": "stop",
+                                "message": {"content": json.dumps(draft)},
+                            }
+                        ]
+                    }
+                )
+
+        with HTTPServer(("127.0.0.1", 0), Stub) as server:
+            saved = self.env.copy()
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                self.stop()
+                port = str(server.server_port)
+                self.env.update(
+                    ACCOTECH_HERMES="isolated",
+                    HERMES_API_KEY="fixture",
+                    HERMES_PORT=port,
+                    ACCOTECH_HINDSIGHT="local",
+                    HINDSIGHT_PORT=port,
+                    HINDSIGHT_TOKEN="test",
+                )
+                self.start()
+                for _ in range(2):
+                    self.assertTrue(plugin("risk", "one")["suppressReply"])
+                item = status()
+                self.assertEqual(item["state"], "review")
+                self.assertEqual(item["snapshot"]["memory"], "hindsight")
+                self.assertEqual(item["snapshot"]["advice"], "review_totals")
+                self.assertEqual(len(calls), 2)
+                for private in ["private-row", "B-001", actor[0], "isolated-session"]:
+                    self.assertNotIn(private, json.dumps(calls))
+                self.assertEqual(api(self.review, "channel-reviews")["replies"], [])
+                self.assertTrue(plugin("collect", "one")["suppressReply"])
+                verdict = dict(
+                    id=item["id"], fingerprint=item["fingerprint"], approve=True
+                )
+                for user, payload in [
+                    (actor, verdict),
+                    (reviewer, dict(verdict, fingerprint="bad")),
+                    (self.review, verdict),
+                ]:
+                    with self.assertRaises(HTTPError):
+                        api(user, "channel-reviews", payload)
+                api(reviewer, "channel-reviews", verdict)
+                with self.assertRaises(HTTPError):
+                    api(
+                        ["", "", token],
+                        "openclaw",
+                        dict(
+                            route=dict(route, thread="different"),
+                            event="one",
+                            action="collect",
+                        ),
+                    )
+                self.assertEqual(
+                    plugin("collect", "one")["text"], item["snapshot"]["text"]
+                )
+                self.assertTrue(plugin("collect", "one")["suppressReply"])
+                self.assertEqual(status()["state"], "handed_off")
+                learning = dict(
+                    key="ledger-" + item["id"],
+                    kind="M08",
+                    source=item["id"],
+                    summary="SYNTHETIC ledger policy",
+                    ttl_seconds=600,
+                )
+                rev = api(actor, "memory", dict(action="propose", draft=learning))[
+                    "revision"
+                ]
+                # The review is independent from release of the reply.
+                self.assertEqual(
+                    api(actor, "memory", dict(action="recall", query=learning["key"])),
+                    [],
+                )
+                api(
+                    reviewer,
+                    "memory",
+                    dict(action="approve", key=learning["key"], revision=rev),
+                )
+                self.assertEqual(
+                    api(actor, "memory", dict(action="recall", query=learning["key"]))[
+                        0
+                    ]["revision"],
+                    rev,
+                )
+                plugin("summary", "check")
+                self.assertEqual(status()["state"], "review")
+                evidence = json.loads(calls[-1]["messages"][1]["content"])["evidence"]
+                self.assertEqual(evidence["approved_hint_count"], 1)
+                self.assertNotIn(learning["summary"], json.dumps(calls))
+                calls_before = len(calls)
+                Stub.unsafe = True
+                plugin("summary", "two")
+                self.assertEqual(status()["state"], "blocked")
+                self.assertEqual(len(calls), calls_before + 1)
+                subprocess.check_call(
+                    [BIN, "unbind-channel", binding["binding"]], env=settings
+                )
+                with self.assertRaises(HTTPError):
+                    api(
+                        ["", "", token],
+                        "openclaw",
+                        dict(route=route, event="third", action="summary"),
+                    )
+            finally:
+                self.stop()
+                self.env.clear()
+                self.env.update(saved)
+                self.start()
+                server.shutdown()
+                thread.join()

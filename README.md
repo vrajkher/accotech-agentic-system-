@@ -1,5 +1,7 @@
 # AccoTech Agentic System
 
+See [Sprint 2](docs/sprint2.md) for optional OpenClaw, Hermes and Hindsight setup.
+
 See the [Sprint 1 task runner](docs/sprint1.md) for goal planning, verification and optional provider setup.
 
 Local development build covering parts of phases 1–3 and 5–8 of [Master Plan v1.3](MASTER_PLAN.md).

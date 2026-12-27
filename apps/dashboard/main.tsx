@@ -55,7 +55,24 @@ type Review = {
   receipt: string;
   prior: string;
 };
+type ChannelReply = {
+  id: string;
+  state: string;
+  expires: number;
+  intent: string;
+  fingerprint: string;
+  receipt?: string;
+  snapshot?: {
+    text: string;
+    destination: Fields;
+    advice: string;
+    memory: string;
+    report: unknown;
+    references: string[];
+  };
+};
 type Data = {
+  channel: { replies: ChannelReply[]; hermes: boolean; hindsight: boolean };
   profile: {
     client: string;
     company: string;
@@ -349,9 +366,9 @@ function Workspace({
     [notice, tell] = useState("");
   const api = (path: string, b?: unknown) => request(cred, path, b);
   async function refresh() {
-    const [base, forms, reviews, audit, roles] = await Promise.all(
-      ["profile", "forms", "reviews", "audit", "roles"].map((path) =>
-        api(path),
+    const [base, forms, reviews, audit, roles, channel] = await Promise.all(
+      ["profile", "forms", "reviews", "audit", "roles", "channel-reviews"].map(
+        (path) => api(path),
       ),
     );
     set({
@@ -360,6 +377,7 @@ function Workspace({
       reviews,
       audit: audit.reverse(),
       roles: roles.roles,
+      channel,
     });
   }
   async function run(fn: () => Promise<void>) {
@@ -388,6 +406,7 @@ function Workspace({
     tr("Task runner", "કાર્યો"),
     tr("Memory", "મેમરી"),
     tr("Audit trail", "ઓડિટ"),
+    tr("Channel replies", "ચેનલ જવાબો"),
   ];
   const icons = [
     LayoutDashboard,
@@ -399,6 +418,7 @@ function Workspace({
     Workflow,
     Library,
     History,
+    Inbox,
   ];
   function visit(i: number, id = "") {
     go(i);
@@ -741,6 +761,17 @@ function Workspace({
                 op={op}
                 reviewer={reviewer}
                 ledger={ledger}
+              />
+            )}
+            {page === 9 && (
+              <ChannelQueue
+                channel={data.channel}
+                reviewer={reviewer}
+                op={op}
+                api={api}
+                run={run}
+                refresh={refresh}
+                tell={tell}
               />
             )}
             {page === 8 && (
@@ -1301,6 +1332,128 @@ function Runner({
           allowance.
         </small>
       </section>
+    </>
+  );
+}
+
+function ChannelQueue({
+  channel,
+  reviewer,
+  op,
+  api,
+  run,
+  refresh,
+  tell,
+}: Service & {
+  channel: Data["channel"];
+  reviewer: boolean;
+  op: boolean;
+  refresh: () => Promise<void>;
+  tell: (msg: string) => void;
+}) {
+  return (
+    <>
+      <section className="card">
+        <h3>OpenClaw · {tr("Reply approvals", "જવાબની મંજૂરી")}</h3>
+        <p>
+          Hermes {channel.hermes ? "enabled" : "off"} · Hindsight{" "}
+          {channel.hindsight ? "enabled" : "off"} · Synthetic workspaces only
+        </p>
+        <small>
+          Approval allows one collection in the bound conversation. A handoff
+          receipt records collection by the plugin. It does not confirm delivery
+          to a person.
+        </small>
+      </section>
+      {!channel.replies.length && (
+        <div className="empty">
+          No channel requests yet. Configure a scoped binding to receive
+          requests.
+        </div>
+      )}
+      {channel.replies.map((r) => {
+        const verdict = (approve: boolean) =>
+          run(async () => {
+            await api("channel-reviews", {
+              id: r.id,
+              fingerprint: r.fingerprint,
+              approve,
+            });
+            await refresh();
+          });
+        return (
+          <section className="card actions" key={r.id}>
+            <div className="line">
+              <h3>{label(r.intent)}</h3>
+              <span className={"tag " + r.state}>{label(r.state)}</span>
+              <small>Expires {date(r.expires)}</small>
+            </div>
+            <small>{r.id}</small>
+            {r.snapshot && (
+              <>
+                <div className="split actions">
+                  <div>
+                    <b>Exact reply</b>
+                    <p>{r.snapshot.text}</p>
+                    <strong>Destination</strong>
+                    <Info values={r.snapshot.destination} />
+                  </div>
+                  <div>
+                    <b>Evidence</b>
+                    <pre>{JSON.stringify(r.snapshot.report, null, 2)}</pre>
+                    <p>{r.snapshot.references.join(", ")}</p>
+                    <small>
+                      Advice · {r.snapshot.advice} / Memory ·{" "}
+                      {r.snapshot.memory}
+                    </small>
+                  </div>
+                </div>
+                {r.state === "review" && reviewer && (
+                  <div className="line">
+                    <button onClick={() => verdict(false)}>Reject</button>
+                    <button className="primary" onClick={() => verdict(true)}>
+                      Approve exact reply
+                    </button>
+                  </div>
+                )}
+                {r.receipt && <small>Plugin handoff · {r.receipt}</small>}
+                {op && r.state === "handed_off" && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const input = e.currentTarget;
+                      const summary = new FormData(input).get("summary");
+                      run(async () => {
+                        await api("memory", {
+                          action: "propose",
+                          draft: {
+                            kind: "M08",
+                            key: "ledger-" + r.id,
+                            source: r.id,
+                            summary,
+                            ttl_seconds: 86400,
+                          },
+                        });
+                        input.reset();
+                        tell(
+                          "Draft saved. A separate reviewer can inspect revisions in Memory using key ledger-" +
+                            r.id,
+                        );
+                      });
+                    }}
+                  >
+                    <label>
+                      Learning proposal · independent review required
+                      <input name="summary" required maxLength={512} />
+                    </label>
+                    <button>Propose for one day</button>
+                  </form>
+                )}
+              </>
+            )}
+          </section>
+        );
+      })}
     </>
   );
 }

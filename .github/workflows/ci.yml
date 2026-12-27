@@ -19,12 +19,13 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python agents/catalogue.py && git diff --exit-code
       - run: cargo build --locked
-      - run: python -m unittest discover -s tests -v
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci && npm run build
         working-directory: apps/dashboard
+      - run: python -m unittest discover -s tests -v
+      - run: HINDSIGHT_MODEL=fixture HINDSIGHT_TOKEN=fixture docker compose -f integrations/hindsight/compose.yaml config --quiet
       - run: python -m pip install playwright && python -m playwright install --with-deps chromium
       - run: python tests/ui.py
   windows:

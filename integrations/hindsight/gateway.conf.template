@@ -1,0 +1,12 @@
+server {
+  listen 8080;
+  access_log off;
+  client_max_body_size 16k;
+  if ($http_authorization != "Bearer ${HINDSIGHT_TOKEN}") { return 403; }
+  location ~ "^/v1/default/banks/[a-f0-9-]{36}/(memories(/recall)?|documents/[a-f0-9]{64})$" {
+    limit_except POST DELETE { deny all; }
+    proxy_set_header Authorization "";
+    proxy_pass http://hindsight:8888;
+  }
+  location / { return 404; }
+}

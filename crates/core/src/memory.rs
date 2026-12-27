@@ -272,8 +272,15 @@ impl Context {
         let hints = remote
             .and_then(|r| r.recall(&self.scope, query).ok())
             .unwrap_or_default();
+        self.filtered_recall(query, hints).await
+    }
+    pub(crate) async fn filtered_recall(
+        &self,
+        query: &str,
+        hints: Vec<String>,
+    ) -> Result<Vec<Fact>> {
         let rows = sqlx::query(
-            r#"SELECT key,revision,summary,source,kind
+            r#"SELECT key,revision,summary,source,kind,exportable
              FROM facts
              WHERE scope=?
              AND state='approved'
@@ -292,7 +299,9 @@ impl Context {
                 source: row.get(3),
                 kind: row.get(4),
             };
-            let hit = shared(&f.kind) && hints.contains(&document(&self.scope, &f.key, f.revision));
+            let hit = row.get::<bool, _>(5)
+                && shared(&f.kind)
+                && hints.contains(&document(&self.scope, &f.key, f.revision));
             if hit || f.key == query || f.summary.to_lowercase().contains(&query.to_lowercase()) {
                 results.push((!hit, f));
             }

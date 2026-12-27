@@ -85,3 +85,33 @@ impl memory::Hindsight for LocalHindsight {
         Ok(())
     }
 }
+
+/// Retrieval is opt-in. A failed provider leaves deterministic SQLite lookup available.
+impl Context {
+    pub async fn broker_recall(&self, query: &str) -> Result<(Vec<memory::Fact>, String)> {
+        use memory::Hindsight;
+        if self.profile().await?.client != "synthetic"
+            || std::env::var("ACCOTECH_HINDSIGHT").as_deref() != Ok("local")
+        {
+            return Ok((self.recall(query, None).await?, "sqlite".into()));
+        }
+        let role = self.profile().await?.role;
+        ensure!(matches!(role.as_str(), "operator" | "reviewer"), "denied");
+        let bank = self.scope.clone();
+        let text = query.to_owned();
+        let ids = tokio::task::spawn_blocking(move || -> Result<Vec<String>> {
+            let token = std::env::var("HINDSIGHT_TOKEN")?;
+            ensure!(!token.is_empty(), "missing credential");
+            LocalHindsight::new(std::env::var("HINDSIGHT_PORT")?.parse()?, token)
+                .recall(&bank, &text)
+        })
+        .await?;
+        match ids {
+            Ok(hints) => Ok((
+                self.filtered_recall(query, hints).await?,
+                "hindsight".into(),
+            )),
+            Err(_) => Ok((self.recall(query, None).await?, "degraded".into())),
+        }
+    }
+}

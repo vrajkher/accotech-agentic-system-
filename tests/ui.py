@@ -47,6 +47,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
 
         page.goto(url)
         login(op)
+        click("Channel replies")
+        page.get_by_text("No channel requests yet.", exact=False).wait_for()
         click("Source ledger")
         for key, v in dict(
             reference="factory", amount="2000", source="plant/1"

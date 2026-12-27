@@ -24,7 +24,11 @@ jobs:
           node-version: 24
       - run: npm ci && npm run build
         working-directory: apps/dashboard
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr-eng tesseract-ocr-guj fonts-noto-core fonts-dejavu-core
       - run: python -m unittest discover -s tests -v
+        env:
+          ACCOTECH_TEST_OCR: "1"
+          OMP_THREAD_LIMIT: "1"
       - run: HINDSIGHT_MODEL=fixture HINDSIGHT_TOKEN=fixture docker compose -f integrations/hindsight/compose.yaml config --quiet
       - run: python -m pip install playwright && python -m playwright install --with-deps chromium
       - run: python tests/ui.py
@@ -39,6 +43,11 @@ jobs:
       - run: npm ci && npm run build
         working-directory: apps/dashboard
       - run: cargo build --release --locked
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt pyinstaller==6.22.3
+      - run: python packaging/build_worker.py
       - name: Build per-user test installer
         shell: pwsh
         run: |
@@ -49,6 +58,9 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP 'Installed'
           $setup = Start-Process target\installer\AccoTech-Local.exe -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /DIR=$dir"
           if ($setup.ExitCode -ne 0) {throw 'Install failed'}
+          $env:ACCOTECH_DOCUMENT_WORKER = Join-Path $dir 'worker\accotech-documents.exe'
+          python packaging/check_worker.py $env:ACCOTECH_DOCUMENT_WORKER
+          if ($LASTEXITCODE -ne 0) {throw 'Document processing failed'}
           $env:ACCOTECH_UI = Join-Path $dir dashboard
           $env:ACCOTECH_DB = Join-Path $env:RUNNER_TEMP test.db
           $binary = Join-Path $dir accotech.exe

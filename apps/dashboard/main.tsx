@@ -23,6 +23,7 @@ import {
   Workflow,
   Check,
   Inbox,
+  Files,
 } from "lucide-react";
 import "./style.css";
 type Cred = [string, string, string];
@@ -72,6 +73,7 @@ type ChannelReply = {
   };
 };
 type Data = {
+  documents: DocumentRow[];
   channel: { replies: ChannelReply[]; hermes: boolean; hindsight: boolean };
   profile: {
     client: string;
@@ -189,8 +191,8 @@ function App() {
   );
   async function login(c: Cred) {
     try {
-      await request(c, "profile");
-      setAuth(c);
+      const { profile } = await request(c, "profile");
+      setAuth([c[0], profile.role, c[2]]);
       setFile([]);
       fail("");
     } catch {
@@ -366,11 +368,18 @@ function Workspace({
     [notice, tell] = useState("");
   const api = (path: string, b?: unknown) => request(cred, path, b);
   async function refresh() {
-    const [base, forms, reviews, audit, roles, channel] = await Promise.all(
-      ["profile", "forms", "reviews", "audit", "roles", "channel-reviews"].map(
-        (path) => api(path),
-      ),
-    );
+    const [base, forms, reviews, audit, roles, channel, documents] =
+      await Promise.all(
+        [
+          "profile",
+          "forms",
+          "reviews",
+          "audit",
+          "roles",
+          "channel-reviews",
+          "documents",
+        ].map((path) => api(path)),
+      );
     set({
       ...base,
       forms,
@@ -378,6 +387,7 @@ function Workspace({
       audit: audit.reverse(),
       roles: roles.roles,
       channel,
+      documents,
     });
   }
   async function run(fn: () => Promise<void>) {
@@ -407,6 +417,7 @@ function Workspace({
     tr("Memory", "મેમરી"),
     tr("Audit trail", "ઓડિટ"),
     tr("Channel replies", "ચેનલ જવાબો"),
+    tr("Documents", "દસ્તાવેજો"),
   ];
   const icons = [
     LayoutDashboard,
@@ -419,6 +430,7 @@ function Workspace({
     Library,
     History,
     Inbox,
+    Files,
   ];
   function visit(i: number, id = "") {
     go(i);
@@ -761,6 +773,16 @@ function Workspace({
                 op={op}
                 reviewer={reviewer}
                 ledger={ledger}
+              />
+            )}
+            {page === 10 && (
+              <Documents
+                rows={data.documents}
+                cred={cred}
+                api={api}
+                run={run}
+                refresh={refresh}
+                tell={tell}
               />
             )}
             {page === 9 && (
@@ -1455,5 +1477,262 @@ function ChannelQueue({
         );
       })}
     </>
+  );
+}
+
+type DocumentRow = {
+  id: string;
+  filename: string;
+  state: string;
+  count: number;
+  created: number;
+};
+type Extraction = {
+  kind: string;
+  values: Fields;
+  issues: string[];
+  confidence: number | null;
+  evidence: Record<string, { raw: string; location: string }>;
+};
+type EvidenceFile = Pick<DocumentRow, "id" | "filename" | "state"> & {
+  fingerprint: string;
+  reviewer: string | null;
+  decided: number | null;
+  note: string | null;
+  data: { records: Extraction[]; conforms: boolean; triples: number };
+};
+function Documents({
+  rows,
+  cred,
+  api,
+  run,
+  refresh,
+  tell,
+}: Service & {
+  rows: DocumentRow[];
+  cred: Cred;
+  refresh: () => Promise<void>;
+  tell: (s: string) => void;
+}) {
+  const [file, show] = useState<EvidenceFile>(),
+    [note, reason] = useState("");
+  const headers = { "X-Scope": cred[0], Authorization: "Bearer " + cred[2] };
+  async function openFile(id: string) {
+    show(await api("documents/" + id));
+    reason("");
+  }
+  async function upload(input: File) {
+    const response = await fetch(
+      "/v1/documents?name=" + encodeURIComponent(input.name),
+      {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/octet-stream" },
+        body: input,
+      },
+    );
+    if (!response.ok)
+      throw Error(
+        (
+          {
+            413: tr("File exceeds 8 MB.", "ફાઇલ ૮ MB કરતાં મોટી છે."),
+            429: tr(
+              "Processors busy. Retry shortly.",
+              "થોડી વાર પછી ફરી પ્રયાસ કરો.",
+            ),
+            503: tr(
+              "Check the document worker and Tesseract English and Gujarati models.",
+              "દસ્તાવેજ સેવા અને Tesseract ભાષાઓ તપાસો.",
+            ),
+          } as Record<number, string>
+        )[response.status] ||
+          tr(
+            "Cannot read this file. Check its format, size and column headings.",
+            "ફાઇલનું સ્વરૂપ, કદ અને કૉલમ તપાસો.",
+          ),
+      );
+    const result = await response.json();
+    await refresh();
+    await openFile(result.id);
+    if (result.duplicate)
+      tell(
+        tr(
+          "Already imported. Showing the existing file.",
+          "ફાઇલ અગાઉ ઉમેરેલી છે.",
+        ),
+      );
+  }
+  async function download(doc: EvidenceFile, asset: "graph" | "original") {
+    const r = await fetch("/v1/documents/" + doc.id + "/" + asset, {
+      headers,
+      cache: "no-store",
+    });
+    if (!r.ok) throw Error(tr("Download unavailable.", "ડાઉનલોડ ઉપલબ્ધ નથી."));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await r.blob());
+    a.download = asset === "original" ? doc.filename : doc.id + ".nt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function decide(doc: EvidenceFile, approve: boolean) {
+    run(async () => {
+      await api("documents/" + doc.id, {
+        fingerprint: doc.fingerprint,
+        approve,
+        note,
+      });
+      await refresh();
+      await openFile(doc.id);
+    });
+  }
+  const current =
+    file && rows.find((r) => r.id === file.id)?.state === file.state
+      ? file
+      : undefined;
+  return (
+    <div className="split">
+      <section className="card">
+        <h3>
+          {tr("Source files", "મૂળ ફાઇલો")} · {rows.length}
+        </h3>
+        {cred[1] === "operator" && (
+          <label>
+            {tr("Import document", "દસ્તાવેજ ઉમેરો")}
+            <input
+              type="file"
+              accept=".csv,.xlsx,.pdf,.jpg,.jpeg,.png"
+              onChange={(e) => {
+                const input = e.target.files?.[0];
+                e.target.value = "";
+                if (input) run(() => upload(input));
+              }}
+            />
+            <small>CSV · XLSX · PDF · PNG · JPEG / 8 MB</small>
+          </label>
+        )}
+        <p>
+          {tr(
+            "Use one invoice or receipt per row or page. Include number, issuer, date, total and currency.",
+            "દરેક પંક્તિ કે પાનામાં એક બિલ અથવા રસીદ રાખો. નંબર, વિક્રેતા, તારીખ, કુલ અને ચલણ ઉમેરો.",
+          )}
+        </p>
+        {rows.map((r) => (
+          <button
+            className="record"
+            key={r.id}
+            onClick={() => run(() => openFile(r.id))}
+          >
+            <FileText size={18} />
+            <span>
+              {r.filename}
+              <small>
+                {date(r.created)} · {r.count}
+              </small>
+            </span>
+            <span className={"tag " + r.state}>{label(r.state)}</span>
+          </button>
+        ))}
+      </section>
+      <section className="card" style={{ overflowWrap: "anywhere" }}>
+        {!current ? (
+          <p>
+            {tr(
+              "Select a file to check its evidence.",
+              "પુરાવા તપાસવા ફાઇલ પસંદ કરો.",
+            )}
+          </p>
+        ) : (
+          <>
+            <h3>
+              {current.filename} · {label(current.state)}
+            </h3>
+            <small>SHA-256 · {current.id}</small>
+            <p>
+              SHACL {current.data.conforms ? "✓" : "×"} · {current.data.triples}{" "}
+              {tr("triples", "ત્રિપુટી")}
+            </p>
+            <div className="actions">
+              <button onClick={() => run(() => download(current, "original"))}>
+                {tr("Download original", "મૂળ ફાઇલ મેળવો")}
+              </button>
+              {current.state === "approved" && (
+                <button onClick={() => run(() => download(current, "graph"))}>
+                  {tr("Export graph", "ગ્રાફ મેળવો")}
+                </button>
+              )}
+            </div>
+            {current.data.records.map((r, i) => (
+              <div key={i}>
+                <h3>
+                  {i + 1} ·{" "}
+                  {r.kind === "invoice"
+                    ? tr("Invoice", "બિલ")
+                    : r.kind === "receipt"
+                      ? tr("Receipt", "રસીદ")
+                      : tr("Unclassified", "અજ્ઞાત")}{" "}
+                  {r.confidence !== null && " · OCR " + r.confidence + "/100"}
+                </h3>
+                {r.issues.map((v, j) => (
+                  <p role="alert" key={j}>
+                    {v}
+                  </p>
+                ))}
+                <dl>
+                  {Object.entries(r.evidence).map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{label(k)}</dt>
+                      <dd>
+                        {r.values[k] ?? "—"}
+                        <small>
+                          {v.location} · {v.raw}
+                        </small>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+            {current.decided && (
+              <p>
+                {current.reviewer} · {date(current.decided)} · {current.note}
+              </p>
+            )}
+            {cred[1] === "reviewer" &&
+              ["pending", "blocked"].includes(current.state) && (
+                <>
+                  <p>
+                    {tr(
+                      "Check the original before approving this graph. Approval creates no ledger entries.",
+                      "મંજૂરી પહેલાં મૂળ ફાઇલ તપાસો. મંજૂરીથી ખાતાવહીમાં નોંધ થતી નથી.",
+                    )}
+                  </p>
+                  <label>
+                    {tr("Reason for rejection", "અસ્વીકારનું કારણ")}
+                    <input
+                      value={note}
+                      onChange={(e) => reason(e.target.value)}
+                    />
+                  </label>
+                  <div className="actions">
+                    <button
+                      disabled={!note.trim()}
+                      onClick={() => decide(current, false)}
+                    >
+                      {tr("Reject file", "નકારો")}
+                    </button>
+                    {current.state === "pending" && (
+                      <button
+                        className="primary"
+                        onClick={() => decide(current, true)}
+                      >
+                        {tr("Approve graph", "ગ્રાફ મંજૂર કરો")}
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+          </>
+        )}
+      </section>
+    </div>
   );
 }

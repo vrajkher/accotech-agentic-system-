@@ -47,6 +47,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
 
         page.goto(url)
         login(op)
+        click("Documents")
+        page.locator("input[type=file]").set_input_files(
+            {
+                "name": "demo.csv",
+                "mimeType": "text/csv",
+                "buffer": b"invoice,issuer,date,total,currency\nA-1,Example,2026-03-15,1180,INR\n",
+            }
+        )
+        page.get_by_text("1180.00", exact=False).wait_for(timeout=30000)
+        assert page.get_by_role("button", name="Approve graph").count() == 0
         click("Channel replies")
         page.get_by_text("No channel requests yet.", exact=False).wait_for()
         click("Source ledger")
@@ -79,6 +89,12 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             report["receipt"]
             and report["payload"]["report"]["findings"]["unit_cost"] == "20"
         )
+        click("Documents")
+        page.get_by_role("button", name="demo.csv").click()
+        click("Approve graph")
+        with page.expect_download() as graph:
+            click("Export graph")
+        assert b"urn:accotech:v1:Invoice" in graph.value.path().read_bytes()
         click("Overview")
         page.set_viewport_size({"width": 390, "height": 844})
         click("ગુજરાતી")

@@ -1,5 +1,7 @@
 # AccoTech Agentic System
 
+See [Sprint 3](docs/sprint3.md) for document imports, OCR setup and graph review.
+
 See [Sprint 2](docs/sprint2.md) for optional OpenClaw, Hermes and Hindsight setup.
 
 See the [Sprint 1 task runner](docs/sprint1.md) for goal planning, verification and optional provider setup.
@@ -11,9 +13,12 @@ Bank reconciliation is excluded. See the [phase tracker](docs/delivery.md) for a
 ## Run locally
 
 Use Node 24 with npm and stable Rust with Cargo, rustfmt and Clippy. A C compiler builds bundled SQLite.
-Python 3.12 is needed for the graph, package tools and black-box tests.
+Python 3.12 is needed for document imports, the graph, package tools and black-box tests.
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 (cd apps/dashboard && npm ci && npm run build)
 cargo build --locked
 umask 077

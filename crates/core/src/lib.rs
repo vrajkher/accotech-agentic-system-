@@ -180,6 +180,7 @@ impl Context {
 pub mod adapters;
 mod analysis;
 pub mod channel;
+pub mod documents;
 pub mod finance;
 pub mod hermes;
 pub mod hindsight;

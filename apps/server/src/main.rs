@@ -1,4 +1,5 @@
 mod dashboard;
+mod documents;
 use accotech_core::{Context, Store};
 use axum::{
     extract::State,
@@ -111,6 +112,7 @@ async fn main() -> anyhow::Result<()> {
         }
     });
     let app = Router::new()
+        .merge(documents::routes())
         .route("/v1/openclaw", post(inbound))
         .route(
             "/v1/channel-reviews",

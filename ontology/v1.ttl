@@ -7,10 +7,23 @@ a:Source a owl:Class .
 a:Invoice a owl:Class .
 a:Product a owl:Class .
 a:CostCentre a owl:Class .
-a:Vendor a owl:Class ; rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/Party> .
+a:Vendor a owl:Class ; rdfs:subClassOf <https://www.omg.org/spec/Commons/PartiesAndSituations/Party> .
 a:PurchaseContract a owl:Class ; rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/Contract> .
 a:source a owl:ObjectProperty ; rdfs:range a:Source .
 a:allocatedTo a owl:ObjectProperty ; rdfs:range a:CostCentre .
 a:amount a owl:DatatypeProperty .
 a:currency a owl:DatatypeProperty .
 a:status a owl:DatatypeProperty .
+a:Receipt a owl:Class .
+a:DocumentAmount a owl:Class ; rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount> .
+a:InvoiceCurrency a owl:Class ; rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency> .
+a:ContractDocument a owl:Class ; rdfs:subClassOf <https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/ContractDocument> .
+a:issuer a owl:ObjectProperty ; rdfs:range a:Vendor .
+a:total a owl:ObjectProperty ; rdfs:range a:DocumentAmount .
+a:number a owl:DatatypeProperty .
+a:issueDate a owl:DatatypeProperty .
+a:location a owl:DatatypeProperty .
+a:fileHash a owl:DatatypeProperty .
+a:Unclassified a owl:Class .
+a:field a owl:DatatypeProperty .
+a:rawValue a owl:DatatypeProperty .

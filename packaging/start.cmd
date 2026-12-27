@@ -2,6 +2,7 @@
 setlocal
 cd /d "%~dp0"
 set "ACCOTECH_UI=%~dp0dashboard"
+set "ACCOTECH_DOCUMENT_WORKER=%~dp0worker\accotech-documents.exe"
 set "DATA=%LOCALAPPDATA%\AccoTechLocal"
 if not exist "%DATA%" mkdir "%DATA%"
 set "ACCOTECH_DB=%DATA%\local.db"

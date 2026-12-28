@@ -6,6 +6,55 @@ AccoTech aims to help finance teams review records across different ERP systems,
 
 > આ પ્રોજેક્ટ હમણાં આયોજનના તબક્કામાં છે. પ્રથમ આવૃત્તિ બેંક સ્ટેટમેન્ટ અને ખાતાવહીની સરખામણી કરશે. જે વ્યવહારોનો મેળ ન થાય તેની યાદી અને મૂળ પુરાવા ચકાસણી માટે બતાવશે.
 
+## Agentic system architecture
+
+A finance professional gives the system a goal, such as “Check April purchases for Company A and show me which bills need review.” The **master agent (A00)** turns that goal into tasks, selects specialists and tracks the evidence they return. The **Rust runtime** owns the run, saves progress and enforces permissions. Only the human owner can authorize a change within their scope.
+
+> તમે કંપની, સમયગાળો અને કામ નક્કી કરો છો. મુખ્ય એજન્ટ કામ વહેંચે છે. નિષ્ણાતો પુરાવા સાથે પરિણામ આપે છે. સ્વતંત્ર ચકાસણીમાં ભૂલ મળે તો કામ સુધારા માટે પાછું જાય છે. તમારા અહેવાલ માટે ખાતાવહીમાં ફેરફાર કરવાની જરૂર નથી.
+
+```mermaid
+flowchart TD
+    U["Human owner · goal, company and period"] --> M["A00 · plan and track tasks"]
+    M --> T["Selected teams and specialists"]
+    M --> B["A13 · recall approved client context"]
+    B --> T
+    T --> G["Policy gateway · MCP, files and APIs"]
+    G --> D["Source records and draft results"]
+    D --> V{"A09 · independent checks pass?"}
+    V -->|No| E["Review exceptions and correct inputs"]
+    E --> M
+    V -->|Yes| H{"Requested outcome"}
+    H -->|Report only| R["A12 · report and evidence"]
+    H -->|Change| A{"Human approves exact draft?"}
+    A -->|No| S["Stop without writing"]
+    A -->|Yes| W["Gateway executes and reads back"]
+    W -->|Confirmed| R
+    W -->|Uncertain| E
+```
+
+### Who does the work?
+
+The [role catalogue](MASTER_PLAN.md#41-agent-catalogue) defines **301 roles** across one runtime. A run activates only the roles it needs. A role can use a tested calculation, a model or both.
+
+| Layer | Responsibility |
+| --- | --- |
+| Human owner | Set permissions, resolve material exceptions and approve individual changes. |
+| A00 master agent | Split the goal into tasks, manage dependencies and assemble evidence. A00 cannot override a failed check. |
+| A01–A16 teams | Twelve professional departments and four technical teams coordinate specialist work. A05 alone has 12 costing leads with 10 specialists each. |
+| Specialists | Apply versioned procedures to scoped inputs. Return a result, source references and unresolved questions. |
+
+### Example · reviewing purchases
+
+For the April review, **A01** extracts documents, **A02** checks invoices and **A04** matches them to receipts. If an invoice lists 100 units and the receipt shows 90, the team flags 10 units for review. **A09** independently checks the quantities and source references. **A12** can report the verified discrepancy without changing the ledger. If a correction is requested, **A03** prepares a separate draft for verification and approval.
+
+### Where data and permissions live
+
+- **Workspace and runtime** — The proposed Tauri and React desktop app sends goals to the Rust controller. DSH, OpenClaw and Hermes are optional adapters for coordination, messaging and delegated work. The controller retains authority over every run.
+- **Records and memory** — SQLite stores local task state, approvals and audit history. DuckDB analyses scoped snapshots. A13 retrieves approved experience for the current client through Hindsight. The original accounting records remain authoritative.
+- **Tools and calculations** — The gateway checks each requested action against the user's permissions. Models can suggest classifications. Deterministic code computes amounts and totals. The first offline workflow must work with models disabled.
+
+See [architecture and proposed stack](MASTER_PLAN.md#3-architecture-and-proposed-stack) for implementation details.
+
 ## Start here
 
 Read [the development plan](MASTER_PLAN.md) for the architecture, role IDs, connector register and delivery sequence. There is no runnable release or live ERP connection to configure yet. Reviewing the plan requires no API keys.

@@ -1,0 +1,50 @@
+# AccoTech Agentic System
+
+**Planning stage · [Master plan v1.3](MASTER_PLAN.md)**
+
+AccoTech aims to help finance teams review records across different ERP systems, trace each result to its source and approve specific changes. The first milestone is an offline bank reconciliation statement (BRS) for one company and one period.
+
+> આ પ્રોજેક્ટ હમણાં આયોજનના તબક્કામાં છે. પ્રથમ આવૃત્તિ બેંક સ્ટેટમેન્ટ અને ખાતાવહીની સરખામણી કરશે. જે વ્યવહારોનો મેળ ન થાય તેની યાદી અને મૂળ પુરાવા ચકાસણી માટે બતાવશે.
+
+## Start here
+
+Read [the development plan](MASTER_PLAN.md) for the architecture, role IDs, connector register and delivery sequence. There is no runnable release or live ERP connection to configure yet. Reviewing the plan requires no API keys.
+
+### First acceptance test
+
+Use synthetic records for one company and month. A bank statement shows a ₹10,000 deposit and a ₹250 fee. The ledger contains only the deposit with the same transaction reference.
+
+1. Match the deposit once and show both source rows.
+2. Flag the ₹250 fee as missing from the ledger. Leave the ledger unchanged.
+3. Export the BRS, discrepancy report and evidence index. Repeat offline with model access disabled and verify identical totals and matches.
+4. Repeat with a second company using the same reference. Verify that its records never appear in the first company's results.
+
+## Proposed multi-ERP expansion
+
+The following targets extend the integration ideas in section 8. They are candidates for testing. The existing Tally connector retains ID C06. Each client keeps its own ERP as the system of record.
+
+| Target | Connection to evaluate | First read-only test |
+| --- | --- | --- |
+| Zoho Books | MCP or Books API | Compare unpaid invoices with the receivables report |
+| Frappe / ERPNext | Frappe MCP or REST API | Trace a purchase order to receipts and supplier invoices |
+| TallyPrime | Local XML or ODBC adapter behind the gateway | Compare ledger balances with voucher totals |
+| OpenTally | Versioned adapter | Validate a sample voucher export against the shared format |
+| Odoo | MCP or external API | Compare stock movements with recorded balances |
+| QuickBooks Online | MCP or Accounting API for eligible accounts | Reproduce an invoice ageing report |
+
+Check supported versions, account eligibility, permissions and sandbox access before enabling a connector. Test each operation independently. Keep unsupported operations disabled.
+
+## Beyond reconciliation
+
+- **Sales and purchasing** — trace orders, invoices, receipts and outstanding balances.
+- **Inventory and costing** — review stock movements, allocate costs and explain variances. See the [A05 specialist teams](MASTER_PLAN.md#a05-catalogue) and [cost workflows](MASTER_PLAN.md#cost-workflows).
+- **Payroll, tax and compliance** — validate inputs and prepare drafts under verified rules for the relevant jurisdiction and period.
+- **Audit and management reporting** — connect exceptions, budgets and forecasts to source evidence using the [financial ontology](MASTER_PLAN.md#ontology).
+
+## Implementation safeguards
+
+Start with the Rust workspace, SQLite storage, client isolation tests and audit records in section 11. Use fixed-point arithmetic for financial totals. AI may suggest classifications and explain discrepancies. An independent check must verify the figures.
+
+Default to read-only access. For a proposed write, show the company, period, evidence and exact change. Require approval for that action, verify the result in the ERP and record the outcome. Bank transfers and salary disbursements are outside scope.
+
+Use synthetic data in this public repository, including issues and test fixtures. Keep client files, credentials, database copies and production logs private.
